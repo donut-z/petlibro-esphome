@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Petlibro Air Feeder</title>
+<style>
+:root{
+  --bg:#f4f5f7;--card:#ffffff;--text:#14171a;--muted:#65707d;--border:#e5e7eb;
+  --accent:#2563eb;--accent-soft:#eff6ff;--ok:#16a34a;--ok-soft:#dcfce7;
+  --warn:#d97706;--warn-soft:#fef3c7;--err:#dc2626;--err-soft:#fee2e2;
+  --shadow:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+  --r:14px;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#0f1115;--card:#181b21;--text:#f1f3f5;--muted:#9aa4b2;--border:#272b33;
+    --accent:#3b82f6;--accent-soft:#1e293b;--ok:#22c55e;--ok-soft:#14281d;
+    --warn:#f59e0b;--warn-soft:#2b2110;--err:#ef4444;--err-soft:#2d1517;
+    --shadow:none;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;padding:16px 14px 40px;background:var(--bg);color:var(--text);
+  font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:4px 2px}
+.hdr h1{margin:0;font-size:20px;font-weight:700;letter-spacing:-.02em}
+.sub{font-size:12px;color:var(--muted);margin-top:2px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:99px;
+  font-size:12px;font-weight:600;background:var(--card);border:1px solid var(--border)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.pill.ok{background:var(--ok-soft);color:var(--ok);border-color:transparent}.pill.ok .dot{background:var(--ok)}
+.pill.warn{background:var(--warn-soft);color:var(--warn);border-color:transparent}.pill.warn .dot{background:var(--warn)}
+.pill.err{background:var(--err-soft);color:var(--err);border-color:transparent}.pill.err .dot{background:var(--err)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);
+  padding:14px;box-shadow:var(--shadow)}
+.chdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.chdr h2{margin:0;font-size:13px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.04em;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat{background:var(--bg);border-radius:10px;padding:9px 11px}
+.stat .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.stat .v{font-size:14px;font-weight:600;margin-top:2px;word-break:break-word}
+.prog-wrap{margin:12px 0 6px}
+.prog-top{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px}
+.prog-top b{font-weight:700}
+.bar{height:10px;background:var(--bg);border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;width:0%;background:var(--accent);border-radius:99px;transition:width .35s}
+.bar.full>i{background:var(--warn)}
+.actions{display:grid;grid-template-columns:1.2fr 1fr;gap:8px;margin-top:12px}
+button{appearance:none;border:0;border-radius:10px;padding:11px 12px;font:inherit;
+  font-weight:600;cursor:pointer;transition:transform .08s,opacity .15s}
+button:active{transform:scale(.97)}
+.btn-p{background:var(--accent);color:#fff}
+.btn-s{background:var(--bg);color:var(--text);border:1px solid var(--border)}
+.btn-d{background:var(--err-soft);color:var(--err)}
+.btn-sm{padding:6px 10px;font-size:12px;border-radius:8px}
+.stepper{display:flex;align-items:center;gap:4px;background:var(--bg);
+  border:1px solid var(--border);border-radius:10px;padding:3px}
+.stepper button{width:34px;height:34px;padding:0;background:var(--card);color:var(--text);
+  border-radius:7px;font-size:17px;border:1px solid var(--border)}
+.stepper span{flex:1;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.feed-multi{display:grid;grid-template-columns:120px 1fr;gap:8px;margin-top:8px}
+.slot{display:grid;grid-template-columns:28px 1fr 112px;align-items:center;gap:8px;
+  padding:7px 0;border-top:1px solid var(--border)}
+.slot:first-child{border-top:0;padding-top:2px}
+.slot.off{opacity:.48}
+.idx{font-size:12px;font-weight:700;color:var(--muted);text-align:center}
+input[type=time],input[type=number]{
+  width:100%;font:inherit;font-weight:600;color:var(--text);background:var(--bg);
+  border:1px solid var(--border);border-radius:8px;padding:7px 9px;
+  font-variant-numeric:tabular-nums}
+input[type=time]{min-width:0}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:9px 0;border-top:1px solid var(--border)}
+.srow:first-child{border-top:0;padding-top:2px}
+.srow label{font-size:14px;color:var(--text)}
+.srow .in{width:96px;flex-shrink:0}
+.tog{position:relative;width:44px;height:26px;flex-shrink:0}
+.tog input{opacity:0;width:0;height:0}
+.tog span{position:absolute;inset:0;background:var(--border);border-radius:99px;transition:.2s;cursor:pointer}
+.tog span:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;
+  background:#fff;border-radius:50%;transition:.2s}
+.tog input:checked+span{background:var(--accent)}
+.tog input:checked+span:before{transform:translateX(18px)}
+details summary{list-style:none;cursor:pointer;display:flex;align-items:center;
+  justify-content:space-between;font-size:13px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.04em;color:var(--muted)}
+details summary::-webkit-details-marker{display:none}
+details[open] summary{margin-bottom:10px}
+.foot{text-align:center;font-size:12px;color:var(--muted);margin-top:4px}
+.foot a{color:var(--accent);text-decoration:none}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#111827;
+  color:#fff;padding:8px 14px;border-radius:99px;font-size:13px;opacity:0;
+  pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <div>
+      <h1 id="title">Petlibro Feeder</h1>
+      <div class="sub" id="conn">Connecting…</div>
+    </div>
+    <div class="pill" id="statusPill"><span class="dot"></span><span id="statusTxt">—</span></div>
+  </div>
+
+  <!-- STATUS & MANUAL -->
+  <div class="card">
+    <div class="chdr"><h2>Today</h2><span class="sub" id="lastFeed">—</span></div>
+    <div class="prog-wrap">
+      <div class="prog-top">
+        <span>Fed: <b id="fedLbl">0</b> / <b id="planLbl">0</b></span>
+        <span class="sub" id="gramLbl">0.0 / 0.0 g</span>
+      </div>
+      <div class="bar" id="progBar"><i id="progFill"></i></div>
+    </div>
+    <div class="grid2" style="margin-top:12px">
+      <div class="stat"><div class="k">Hopper</div><div class="v" id="hopper">—</div></div>
+      <div class="stat"><div class="k">Power</div><div class="v" id="power">—</div></div>
+    </div>
+    <div class="actions">
+      <button class="btn-p" onclick="press('button-feed_1_portion','Dispensing 1 portion…')">+ Feed 1 portion</button>
+      <button class="btn-s" onclick="press('button-unjam_motor','Unjamming…')">Unjam motor</button>
+    </div>
+    <div class="feed-multi">
+      <div class="stepper">
+        <button onclick="stepManual(-1)">−</button>
+        <span id="manVal">1</span>
+        <button onclick="stepManual(1)">+</button>
+      </div>
+      <button class="btn-s" id="manBtn" onclick="press('button-feed_portions','Dispensing…')">Feed 1</button>
+    </div>
+  </div>
+
+  <!-- SCHEDULE -->
+  <div class="card">
+    <div class="chdr">
+      <h2>Schedule</h2>
+      <div style="display:flex;gap:6px">
+        <button class="btn-s btn-sm" id="toggleEmpty" onclick="toggleEmpty()">Show empty</button>
+        <button class="btn-s btn-sm" onclick="press('button-sort_schedule','Sorted!')">Sort</button>
+      </div>
+    </div>
+    <div id="slots"></div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="card">
+    <details>
+      <summary><span>Settings &amp; Safety</span><span>▾</span></summary>
+      <div class="srow"><label>Grams / portion</label><input class="in" type="number" step="0.1" min="1" max="10" id="s_gpp" onchange="setNum('number-grams__portion',this.value)"></div>
+      <div class="srow"><label>Max portions / day</label><input class="in" type="number" step="1" min="1" max="40" id="s_max" onchange="setNum('number-max__day',this.value)"></div>
+      <div class="srow"><label>Unjam reverse (ms)</label><input class="in" type="number" step="50" min="200" max="1500" id="s_unj" onchange="setNum('number-unjam_ms',this.value)"></div>
+      <div class="srow"><label>Offline fallback</label><label class="tog"><input type="checkbox" id="s_off" onchange="setSw('switch-offline_fallback',this.checked)"><span></span></label></div>
+      <div class="srow"><label>Offline interval (h)</label><input class="in" type="number" step="1" min="1" max="12" id="s_oi" onchange="setNum('number-offline_interval_h',this.value)"></div>
+      <div class="srow"><label>Offline portions (0=auto)</label><input class="in" type="number" step="1" min="0" max="6" id="s_op" onchange="setNum('number-offline_portions',this.value)"></div>
+      <div class="grid2" style="margin-top:12px">
+        <button class="btn-s" onclick="press('button-reset_counter','Counter reset')">Reset counter</button>
+        <button class="btn-d" onclick="if(confirm('Restart feeder?'))setSw('switch-restart',true)">Restart</button>
+      </div>
+    </details>
+  </div>
+
+  <div class="foot">
+    RAM/SSE live UI · zero extra flash wear · <a id="nativeLink" href="/">Standard ESPHome UI</a>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// Optional: set base URL if hosting this file on a separate server (e.g. "http://192.168.1.50")
+const BASE = "";
+let showEmpty = false;
+const st = {};
+const byId = {};
+
+// Build 12 compact schedule rows
+const slotsEl = document.getElementById("slots");
+for (let i = 1; i <= 12; i++) {
+  const row = document.createElement("div");
+  row.className = "slot off";
+  row.id = "slot_" + i;
+  row.innerHTML =
+    `<div class="idx">${i}</div>` +
+    `<input type="time" id="t_${i}" value="00:00" onchange="setTime(${i},this.value)">` +
+    `<div class="stepper">` +
+      `<button onclick="stepSlot(${i},-1)">−</button>` +
+      `<span id="p_${i}">0</span>` +
+      `<button onclick="stepSlot(${i},1)">+</button>` +
+    `</div>`;
+  slotsEl.appendChild(row);
+}
+
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove("show"), 1800);
+}
+
+function entityPath(key){
+  // Use discovered ESPHome REST path if present, else fallback
+  const e = byId[key];
+  if (e && e.domain && e.id) {
+    const slug = e.id.replace(e.domain + "-", "");
+    return `/${e.domain}/${encodeURIComponent(slug)}`;
+  }
+  const idx = key.indexOf("-");
+  return `/${key.slice(0,idx)}/${encodeURIComponent(key.slice(idx+1))}`;
+}
+
+async function post(url, msg){
+  try {
+    const r = await fetch(BASE + url, { method: "POST" });
+    if (!r.ok) throw new Error(r.status);
+    if (msg) toast(msg);
+  } catch (e) { toast("Request failed"); }
+}
+
+function press(key, msg){ post(entityPath(key) + "/press", msg); }
+function setNum(key, val){ post(entityPath(key) + `/set?value=${encodeURIComponent(val)}`, "Saved"); }
+function setSw(key, on){ post(entityPath(key) + (on ? "/turn_on" : "/turn_off"), on ? "On" : "Off"); }
+
+function setTime(i, hhmm){
+  if (!hhmm) return;
+  const k = findSlotKey("time", i);
+  if (k) post(entityPath(k) + `/set?value=${encodeURIComponent(hhmm + ":00")}`, `Slot ${i} saved`);
+}
+
+function stepSlot(i, d){
+  const el = document.getElementById("p_" + i);
+  const v = Math.max(0, Math.min(6, (parseInt(el.textContent,10)||0) + d));
+  el.textContent = v;
+  const k = findSlotKey("number", i);
+  if (k) post(entityPath(k) + `/set?value=${v}`, v ? `Slot ${i}: ${v}` : `Slot ${i} off`);
+  updateSlotVis();
+}
+
+function stepManual(d){
+  const el = document.getElementById("manVal");
+  const v = Math.max(1, Math.min(6, (parseInt(el.textContent,10)||1) + d));
+  el.textContent = v;
+  document.getElementById("manBtn").textContent = `Feed ${v}`;
+  const k = findKey("number", ["portions","aantal porties","manual"]);
+  if (k) post(entityPath(k) + `/set?value=${v}`);
+}
+
+function toggleEmpty(){
+  showEmpty = !showEmpty;
+  document.getElementById("toggleEmpty").textContent = showEmpty ? "Hide empty" : "Show empty";
+  updateSlotVis();
+}
+
+function updateSlotVis(){
+  let shown = 0;
+  for (let i = 1; i <= 12; i++) {
+    const p = parseInt(document.getElementById("p_" + i).textContent, 10) || 0;
+    const row = document.getElementById("slot_" + i);
+    row.classList.toggle("off", p === 0);
+    const hide = !showEmpty && p === 0;
+    row.classList.toggle("hidden", hide);
+    if (!hide) shown++;
+  }
+}
+
+function findKey(domain, names){
+  let partial = null;
+  for (const k in byId) {
+    const e = byId[k];
+    if (e.domain !== domain) continue;
+    const n = (e.name || "").toLowerCase();
+    if (names.some(x => n === x)) return k;
+    if (!partial && names.some(x => n.includes(x))) partial = k;
+  }
+  return partial;
+}
+
+function findSlotKey(domain, i){
+  for (const k in byId) {
+    const e = byId[k];
+    if (e.domain !== domain) continue;
+    const n = (e.name || "").toLowerCase();
+    if (n.startsWith(i + " - ")) return k;
+  }
+  return null;
+}
+
+function parseNum(s){
+  const m = String(s || "").match(/[\d.]+/);
+  return m ? parseFloat(m[0]) : 0;
+}
+
+function render(e){
+  const name = (e.name || "").toLowerCase();
+  const val = e.state ?? "";
+  const num = typeof e.value === "number" ? e.value : parseNum(val);
+
+  if (e.domain === "text_sensor") {
+    if (name === "status") {
+      document.getElementById("statusTxt").textContent = val;
+      const p = document.getElementById("statusPill");
+      p.className = "pill " + (/fault|storing/i.test(val) ? "err" : /dispens|doser/i.test(val) ? "warn" : "ok");
+    } else if (name === "hopper" || name === "voorraad") {
+      document.getElementById("hopper").textContent = val;
+    } else if (name === "power" || name === "stroom") {
+      document.getElementById("power").textContent = val;
+    } else if (name === "last feed" || name === "laatste voeding") {
+      document.getElementById("lastFeed").textContent = val;
+    } else if (name.includes("fed (portions)") || name.includes("gevoerd (porties)")) {
+      st.fedP = parseNum(val); updateProg();
+    } else if (name.includes("planned (portions)") || name.includes("gepland (porties)")) {
+      st.planP = parseNum(val); updateProg();
+    } else if (name.includes("fed (grams)") || name.includes("gevoerd (gram)")) {
+      st.fedG = parseNum(val); updateProg();
+    } else if (name.includes("planned (grams)") || name.includes("gepland (gram)")) {
+      st.planG = parseNum(val); updateProg();
+    }
+  } else if (e.domain === "sensor") {
+    if (name === "battery" || name === "batterij") {
+      if (!isNaN(e.value)) {
+        const cur = document.getElementById("power").textContent;
+        if (!cur.includes("%")) document.getElementById("power").textContent = `${cur} · ${Math.round(e.value)}%`;
+      }
+    }
+  } else if (e.domain === "time") {
+    const m = name.match(/^(\d+)\s*-\s*(time|tijd)/);
+    if (m) {
+      const i = parseInt(m[1], 10);
+      const inp = document.getElementById("t_" + i);
+      if (inp && document.activeElement !== inp) inp.value = String(val).slice(0, 5);
+    }
+  } else if (e.domain === "number") {
+    const m = name.match(/^(\d+)\s*-\s*(portions|porties)/);
+    if (m) {
+      const i = parseInt(m[1], 10);
+      document.getElementById("p_" + i).textContent = Math.round(num);
+      updateSlotVis();
+    } else if (name === "portions" || name === "aantal porties") {
+      const v = Math.round(num) || 1;
+      document.getElementById("manVal").textContent = v;
+      document.getElementById("manBtn").textContent = `Feed ${v}`;
+    } else if (name.includes("gram")) setInp("s_gpp", e.value);
+    else if (name.includes("max")) setInp("s_max", Math.round(e.value));
+    else if (name.includes("unjam")) setInp("s_unj", Math.round(e.value));
+    else if (name.includes("offline interval")) setInp("s_oi", Math.round(e.value));
+    else if (name.includes("offline portions") || name.includes("offline porties")) setInp("s_op", Math.round(e.value));
+  } else if (e.domain === "switch") {
+    if (name.includes("offline")) {
+      document.getElementById("s_off").checked = !!e.value;
+    }
+  }
+}
+
+function setInp(id, val){
+  const el = document.getElementById(id);
+  if (el && document.activeElement !== el && !isNaN(val)) el.value = val;
+}
+
+function updateProg(){
+  const f = st.fedP || 0, p = st.planP || 0;
+  document.getElementById("fedLbl").textContent = f;
+  document.getElementById("planLbl").textContent = p;
+  document.getElementById("gramLbl").textContent = `${(st.fedG||0).toFixed(1)} / ${(st.planG||0).toFixed(1)} g`;
+  const pct = p > 0 ? Math.min(100, Math.round(f * 100 / p)) : 0;
+  document.getElementById("progFill").style.width = pct + "%";
+  document.getElementById("progBar").classList.toggle("full", p > 0 && f >= p);
+}
+
+// Rewire action buttons dynamically to exact ESPHome entity IDs
+const origPress = press;
+press = function(key, msg){
+  const map = {
+    "button-feed_1_portion": () => findKey("button", ["feed 1", "geef 1"]),
+    "button-feed_portions": () => findKey("button", ["feed portions", "geef porties"]),
+    "button-sort_schedule": () => findKey("button", ["sort schedule", "sorteer"]),
+    "button-unjam_motor": () => findKey("button", ["unjam"]),
+    "button-reset_counter": () => findKey("button", ["reset"]),
+  };
+  const resolved = map[key] ? map[key]() : key;
+  if (resolved) origPress(resolved, msg);
+};
+const origSetNum = setNum;
+setNum = function(key, val){
+  const map = {
+    "number-grams__portion": () => findKey("number", ["gram"]),
+    "number-max__day": () => findKey("number", ["max"]),
+    "number-unjam_ms": () => findKey("number", ["unjam"]),
+    "number-offline_interval_h": () => findKey("number", ["offline interval"]),
+    "number-offline_portions": () => findKey("number", ["offline portions", "offline porties"]),
+  };
+  const resolved = map[key] ? map[key]() : key;
+  if (resolved) origSetNum(resolved, val);
+};
+const origSetSw = setSw;
+setSw = function(key, on){
+  const map = {
+    "switch-offline_fallback": () => findKey("switch", ["offline"]),
+    "switch-restart": () => findKey("switch", ["restart", "herstart"]),
+  };
+  const resolved = map[key] ? map[key]() : key;
+  if (resolved) origSetSw(resolved, on);
+};
+
+// Connect to ESPHome SSE stream
+const connEl = document.getElementById("conn");
+const es = new EventSource(BASE + "/events");
+es.onopen = () => { connEl.textContent = "Live · Connected"; };
+es.onerror = () => { connEl.textContent = "Reconnecting…"; };
+es.addEventListener("state", ev => {
+  try {
+    const e = JSON.parse(ev.data);
+    if (!e || !e.id) return;
+    if (!e.domain) {
+      const idx = e.id.indexOf("-");
+      if (idx > 0) e.domain = e.id.slice(0, idx);
+    }
+    byId[e.id] = e;
+    render(e);
+  } catch {}
+});
+es.addEventListener("ping", () => {});
+if (BASE) document.getElementById("nativeLink").href = BASE + "/";
+</script>
+</body>
+</html>
