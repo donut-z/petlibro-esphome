@@ -87,6 +87,16 @@ web_server:
       name: "Settings"
       sorting_weight: 30
 
+# --- Custom mobile dashboard (gzipped in flash, zero extra flash wear) ---
+external_components:
+  - source: github://sylphrena0/esphome-custom-web-server@main
+    components: [custom_web_server]
+
+custom_web_server:
+  - path: /dashboard    # Change to "/" to replace the stock ESPHome v3 UI
+    html: dashboard.html
+    title: "Petlibro Air Feeder"
+
 # --- Persistent & RAM Global Variables ---
 globals:
   - id: dispense_in_progress
