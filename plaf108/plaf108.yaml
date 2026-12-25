@@ -1,31 +1,41 @@
 # ==============================================================================
-# Pet Feeder Odin (Petlibro Air PLAF108 - ESP32-C3)
-# ESPHome configuration with Web Server v3, 8 feeding times & advanced emergency fallback
+# Petlibro Air Smart Feeder (PLAF108 - ESP32-C3)
+# ESPHome Configuration with Web Server v3 & 12 Feeding Moments
 # ==============================================================================
 
 esphome:
-  name: feeder-odin
-  friendly_name: "Odin's Feeder"
+  name: petlibro-plaf108
+  friendly_name: "Petlibro Air Feeder"
+  on_boot:
+    priority: -100
+    then:
+      - script.execute: update_ui_totals
+      - component.update: food_hopper_status
+      - component.update: power_source
 
 esp32:
   board: esp32-c3-devkitm-1
   variant: ESP32C3
   flash_size: 4MB
   framework:
-    type: arduino
+    type: esp-idf
+
+# Reduces flash wear when adjusting or sorting multiple schedule items
+preferences:
+  flash_write_interval: 5min
 
 logger:
   baud_rate: 0
   level: INFO
 
-# --- Network & connections ---
+# --- Network & Connections ---
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
-  # Prevents an automatic reboot after 15 min without wifi, so millis() can reach the emergency interval
+  # Prevents automatic reboot after 15 min without WiFi, so millis() can reach the offline interval
   reboot_timeout: 0s
   ap:
-    ssid: "Odin's Feeder"
+    ssid: "Petlibro Feeder Fallback"
     password: !secret ap_password
 
 captive_portal:
@@ -33,18 +43,18 @@ captive_portal:
 mdns:
 
 api:
-  # Prevents a reboot after 15 min without an active Home Assistant connection
+  # Prevents reboot after 15 min without an active Home Assistant connection
   reboot_timeout: 0s
-  # Optionally enable for an encrypted connection (requires the key in Home Assistant):
+  # Optionally enable for an encrypted connection (requires a key in Home Assistant):
   # encryption:
   #   key: !secret api_key
 
 ota:
-  platform: esphome
-  # Optional OTA password:
-  # password: !secret ota_password
+  - platform: esphome
+    # Optional OTA password:
+    # password: !secret ota_password
 
-# --- Time synchronisation (NTP) ---
+# --- Time Synchronisation (NTP) ---
 time:
   - platform: sntp
     id: sntp_time
@@ -57,7 +67,7 @@ time:
       then:
         - script.execute: check_schedules
 
-# --- Web Server v3 (three ordered cards) ---
+# --- Web Server v3 (Three ordered cards) ---
 web_server:
   version: 3
   local: true
@@ -70,13 +80,13 @@ web_server:
       name: "Status & Manual Control"
       sorting_weight: 10
     - id: group_schedule
-      name: "Feeding Schedule (8 Times)"
+      name: "Feeding Schedule (Max 12 Moments)"
       sorting_weight: 20
     - id: group_settings
-      name: "Settings & Emergency Protection"
+      name: "Settings & Emergency Fallback"
       sorting_weight: 30
 
-# --- Persistent memory variables (flash NVS) ---
+# --- Persistent & RAM Global Variables ---
 globals:
   - id: dispense_in_progress
     type: bool
@@ -93,18 +103,23 @@ globals:
     restore_value: no
     initial_value: '0'
 
+  - id: run_aborted
+    type: bool
+    restore_value: no
+    initial_value: 'false'
+
   - id: feeder_fault
     type: bool
     restore_value: no
     initial_value: 'false'
 
-  # true if the cam really left the switch after the motor started
+  # true once the cam has genuinely released from the microswitch after motor start
   - id: cam_left
     type: bool
     restore_value: no
     initial_value: 'false'
 
-  # millis() at motor start, only used for timing in the logs
+  # millis() at motor start, used only for timing in logs
   - id: dispense_t0
     type: uint32_t
     restore_value: no
@@ -137,7 +152,7 @@ globals:
     max_restore_data_length: 64
     initial_value: '"Not fed yet"'
 
-# --- Emergency feeding fallback (offline uptime tracking) ---
+# --- Offline Fallback Feeding (Uptime Tracking) ---
 interval:
   - interval: 1min
     then:
@@ -165,24 +180,31 @@ interval:
             }
           }
 
-          // Portions: 0 = calculated automatically from the planned daily schedule
+          // Portions: 0 = automatically calculated from the planned daily schedule (12 moments)
           int portions = (int)id(emergency_portions).state;
           if (portions <= 0) {
-            float planned = id(m1_portions).state + id(m2_portions).state + 
-                            id(m3_portions).state + id(m4_portions).state + 
-                            id(m5_portions).state + id(m6_portions).state + 
-                            id(m7_portions).state + id(m8_portions).state;
-            if (isnan(planned) || planned < 0) planned = 0;
+            esphome::number::Number* p_list[12] = {
+              id(m1_portions),  id(m2_portions),  id(m3_portions),  id(m4_portions),
+              id(m5_portions),  id(m6_portions),  id(m7_portions),  id(m8_portions),
+              id(m9_portions),  id(m10_portions), id(m11_portions), id(m12_portions)
+            };
+            float planned = 0.0f;
+            for (int i = 0; i < 12; i++) {
+              if (!std::isnan(p_list[i]->state) && p_list[i]->state > 0.0f) {
+                planned += p_list[i]->state;
+              }
+            }
+
             float per_interval = planned * id(emergency_interval_hours).state / 24.0f;
             portions = (int)roundf(per_interval);
             if (portions < 1) portions = 1;
           }
 
           id(last_offline_feed_millis) = now_ms;
-          ESP_LOGW("feeder", "Emergency feeding triggered because clock is offline: %d portions", portions);
+          ESP_LOGW("feeder", "Offline fallback activated due to invalid clock: %d portions", portions);
           id(dispense_multiple_portions).execute(portions);
 
-# --- PWM & status LEDs ---
+# --- PWM & Status LEDs ---
 output:
   - platform: ledc
     id: gpio10_red_pwm
@@ -198,12 +220,12 @@ light:
 
   - platform: monochromatic
     id: gpio10_red_light
-    name: "Red Fault LED"
+    name: "Fault LED Red"
     output: gpio10_red_pwm
     restore_mode: ALWAYS_OFF
     internal: true
 
-# --- Switches & motor protection ---
+# --- Switches & Motor Protection ---
 switch:
   - platform: restart
     name: "Restart Feeder"
@@ -239,7 +261,7 @@ switch:
 
   - platform: template
     id: emergency_feeding_enabled
-    name: "Emergency Feeding When Clock Offline"
+    name: "Offline Fallback Feeding"
     optimistic: yes
     restore_mode: RESTORE_DEFAULT_ON
     turn_on_action: []
@@ -248,7 +270,7 @@ switch:
       sorting_group_id: group_settings
       sorting_weight: 20
 
-# --- Binary sensors ---
+# --- Binary Sensors ---
 binary_sensor:
   - platform: gpio
     id: is_food_sensed
@@ -262,6 +284,9 @@ binary_sensor:
       - delayed_on: 1s
       - delayed_off: 2s
     internal: true
+    on_state:
+      then:
+        - component.update: food_hopper_status
 
   - platform: gpio
     id: wall_power_connected
@@ -272,8 +297,14 @@ binary_sensor:
       mode:
         pullup: true
         input: true
+    filters:
+      - delayed_on: 100ms
+      - delayed_off: 100ms
     entity_category: diagnostic
     internal: true
+    on_state:
+      then:
+        - component.update: power_source
 
   - platform: gpio
     id: battery_power_connected
@@ -283,8 +314,14 @@ binary_sensor:
       mode:
         pullup: true
         input: true
+    filters:
+      - delayed_on: 100ms
+      - delayed_off: 100ms
     entity_category: diagnostic
     internal: true
+    on_state:
+      then:
+        - component.update: power_source
 
   - platform: gpio
     id: motor_rotation_sensor
@@ -295,6 +332,9 @@ binary_sensor:
       mode:
         pullup: true
         input: true
+    filters:
+      - delayed_on: 30ms
+      - delayed_off: 30ms
     internal: true
 
   - platform: gpio
@@ -306,8 +346,20 @@ binary_sensor:
       mode:
         pullup: true
         input: true
+    filters:
+      - delayed_on: 50ms
+      - delayed_off: 50ms
     entity_category: diagnostic
     internal: true
+    on_press:
+      then:
+        - if:
+            condition:
+              lambda: 'return !id(dispense_in_progress);'
+            then:
+              - script.execute:
+                  id: dispense_multiple_portions
+                  count: 1
 
   # Fault sensor for Home Assistant notifications
   - platform: template
@@ -357,8 +409,8 @@ sensor:
       const float v = id(battery_sense_voltage).state;
       const float empty_v = 1.650;
       const float full_v = 2.095;
-      // No batteries installed (pin reads ~0 V): unavailable instead of 0%
-      if (isnan(v) || v < 0.5f) return NAN;
+      // No batteries installed (pin reads ~0 V): report unavailable instead of 0%
+      if (std::isnan(v) || v < 0.5f) return NAN;
       float pct = (v - empty_v) * 100.0f / (full_v - empty_v);
       if (pct < 0.0f) pct = 0.0f;
       if (pct > 100.0f) pct = 100.0f;
@@ -367,17 +419,17 @@ sensor:
       sorting_group_id: group_status
       sorting_weight: 16
 
-# --- Text sensors (status overview & daily counters without sparklines) ---
+# --- Text Sensors (Status overview & daily counters without sparklines) ---
 text_sensor:
   - platform: template
     id: food_hopper_status
-    name: "Food Hopper Status"
+    name: "Hopper Status"
     update_interval: 60s
     lambda: |-
       if (id(is_food_sensed).state) {
         return std::string("Enough kibble in stock");
       } else {
-        return std::string("Attention: hopper almost empty / refill!");
+        return std::string("Warning: hopper almost empty / refill!");
       }
     web_server:
       sorting_group_id: group_status
@@ -386,12 +438,13 @@ text_sensor:
   - platform: template
     id: feeder_status
     name: "Feeder Status"
+    update_interval: never
     lambda: |-
       if (id(dispense_in_progress)) {
         return std::string("Dispensing...");
       }
       if (id(feeder_fault)) {
-        return std::string("Fault: check motor / clear jam");
+        return std::string("Fault: check motor / unjam");
       }
       return std::string("Ready");
     web_server:
@@ -401,7 +454,7 @@ text_sensor:
   - platform: template
     id: last_fed_time
     name: "Last Feeding"
-    update_interval: 30s
+    update_interval: never
     lambda: |-
       return id(last_fed_time_str);
     web_server:
@@ -414,23 +467,23 @@ text_sensor:
     update_interval: 60s
     lambda: |-
       if (id(wall_power_connected).state) {
-        return std::string("Mains (adapter)");
+        return std::string("Mains (Adapter)");
       } else if (id(battery_power_connected).state) {
-        return std::string("Backup (batteries)");
+        return std::string("Backup Power (Batteries)");
       }
       return std::string("Unknown");
     web_server:
       sorting_group_id: group_status
       sorting_weight: 15
 
-  # Daily counters and totals (as text, without sparklines or upper/lower graphs)
+  # Daily counters and totals (event-driven via update_ui_totals script)
   - platform: template
     id: daily_fed_portions
     name: "Fed Today (Portions)"
-    update_interval: 30s
+    update_interval: never
     lambda: |-
       char buf[32];
-      sprintf(buf, "%d portions", id(daily_fed_portions_count));
+      snprintf(buf, sizeof(buf), "%d portions", id(daily_fed_portions_count));
       return std::string(buf);
     web_server:
       sorting_group_id: group_status
@@ -439,11 +492,12 @@ text_sensor:
   - platform: template
     id: daily_fed_grams
     name: "Fed Today (Grams)"
-    update_interval: 30s
+    update_interval: never
     lambda: |-
       char buf[32];
-      float g = (float)id(daily_fed_portions_count) * id(gram_per_portion).state;
-      sprintf(buf, "%.1f g", g);
+      float g_per_p = std::isnan(id(gram_per_portion).state) ? 3.5f : id(gram_per_portion).state;
+      float g = (float)id(daily_fed_portions_count) * g_per_p;
+      snprintf(buf, sizeof(buf), "%.1f g", g);
       return std::string(buf);
     web_server:
       sorting_group_id: group_status
@@ -452,14 +506,21 @@ text_sensor:
   - platform: template
     id: daily_planned_portions
     name: "Planned Today (Portions)"
-    update_interval: 15s
+    update_interval: never
     lambda: |-
-      int total_p = (int)(id(m1_portions).state + id(m2_portions).state + 
-                          id(m3_portions).state + id(m4_portions).state + 
-                          id(m5_portions).state + id(m6_portions).state + 
-                          id(m7_portions).state + id(m8_portions).state);
+      esphome::number::Number* p_list[12] = {
+        id(m1_portions),  id(m2_portions),  id(m3_portions),  id(m4_portions),
+        id(m5_portions),  id(m6_portions),  id(m7_portions),  id(m8_portions),
+        id(m9_portions),  id(m10_portions), id(m11_portions), id(m12_portions)
+      };
+      int total_p = 0;
+      for (int i = 0; i < 12; i++) {
+        if (!std::isnan(p_list[i]->state) && p_list[i]->state > 0.0f) {
+          total_p += (int)p_list[i]->state;
+        }
+      }
       char buf[32];
-      sprintf(buf, "%d portions", total_p);
+      snprintf(buf, sizeof(buf), "%d portions", total_p);
       return std::string(buf);
     web_server:
       sorting_group_id: group_status
@@ -468,25 +529,33 @@ text_sensor:
   - platform: template
     id: daily_planned_grams
     name: "Planned Today (Grams)"
-    update_interval: 15s
+    update_interval: never
     lambda: |-
-      float total_p = id(m1_portions).state + id(m2_portions).state + 
-                      id(m3_portions).state + id(m4_portions).state + 
-                      id(m5_portions).state + id(m6_portions).state + 
-                      id(m7_portions).state + id(m8_portions).state;
-      float g = total_p * id(gram_per_portion).state;
+      esphome::number::Number* p_list[12] = {
+        id(m1_portions),  id(m2_portions),  id(m3_portions),  id(m4_portions),
+        id(m5_portions),  id(m6_portions),  id(m7_portions),  id(m8_portions),
+        id(m9_portions),  id(m10_portions), id(m11_portions), id(m12_portions)
+      };
+      float total_p = 0.0f;
+      for (int i = 0; i < 12; i++) {
+        if (!std::isnan(p_list[i]->state) && p_list[i]->state > 0.0f) {
+          total_p += p_list[i]->state;
+        }
+      }
+      float g_per_p = std::isnan(id(gram_per_portion).state) ? 3.5f : id(gram_per_portion).state;
+      float g = total_p * g_per_p;
       char buf[32];
-      sprintf(buf, "%.1f g", g);
+      snprintf(buf, sizeof(buf), "%.1f g", g);
       return std::string(buf);
     web_server:
       sorting_group_id: group_status
       sorting_weight: 23
 
-# --- Datetime components (8 times - HH:MM input fields) ---
+# --- Datetime Components (12 Moments - Unused slots default to 00:00:00) ---
 datetime:
   - platform: template
     id: m1_time
-    name: "Feeding 1 - Time"
+    name: "Feed 1 - Time"
     type: time
     optimistic: yes
     initial_value: "07:30:00"
@@ -497,10 +566,10 @@ datetime:
 
   - platform: template
     id: m2_time
-    name: "Feeding 2 - Time"
+    name: "Feed 2 - Time"
     type: time
     optimistic: yes
-    initial_value: "10:30:00"
+    initial_value: "13:00:00"
     restore_value: true
     web_server:
       sorting_group_id: group_schedule
@@ -508,10 +577,10 @@ datetime:
 
   - platform: template
     id: m3_time
-    name: "Feeding 3 - Time"
+    name: "Feed 3 - Time"
     type: time
     optimistic: yes
-    initial_value: "13:00:00"
+    initial_value: "18:30:00"
     restore_value: true
     web_server:
       sorting_group_id: group_schedule
@@ -519,10 +588,10 @@ datetime:
 
   - platform: template
     id: m4_time
-    name: "Feeding 4 - Time"
+    name: "Feed 4 - Time"
     type: time
     optimistic: yes
-    initial_value: "16:00:00"
+    initial_value: "23:00:00"
     restore_value: true
     web_server:
       sorting_group_id: group_schedule
@@ -530,10 +599,10 @@ datetime:
 
   - platform: template
     id: m5_time
-    name: "Feeding 5 - Time"
+    name: "Feed 5 - Time"
     type: time
     optimistic: yes
-    initial_value: "18:30:00"
+    initial_value: "00:00:00"
     restore_value: true
     web_server:
       sorting_group_id: group_schedule
@@ -541,10 +610,10 @@ datetime:
 
   - platform: template
     id: m6_time
-    name: "Feeding 6 - Time"
+    name: "Feed 6 - Time"
     type: time
     optimistic: yes
-    initial_value: "21:00:00"
+    initial_value: "00:00:00"
     restore_value: true
     web_server:
       sorting_group_id: group_schedule
@@ -552,10 +621,10 @@ datetime:
 
   - platform: template
     id: m7_time
-    name: "Feeding 7 - Time"
+    name: "Feed 7 - Time"
     type: time
     optimistic: yes
-    initial_value: "23:00:00"
+    initial_value: "00:00:00"
     restore_value: true
     web_server:
       sorting_group_id: group_schedule
@@ -563,16 +632,60 @@ datetime:
 
   - platform: template
     id: m8_time
-    name: "Feeding 8 - Time"
+    name: "Feed 8 - Time"
     type: time
     optimistic: yes
-    initial_value: "03:00:00"
+    initial_value: "00:00:00"
     restore_value: true
     web_server:
       sorting_group_id: group_schedule
       sorting_weight: 80
 
-# --- Number components (portions per time, calibration & emergency schedule) ---
+  - platform: template
+    id: m9_time
+    name: "Feed 9 - Time"
+    type: time
+    optimistic: yes
+    initial_value: "00:00:00"
+    restore_value: true
+    web_server:
+      sorting_group_id: group_schedule
+      sorting_weight: 90
+
+  - platform: template
+    id: m10_time
+    name: "Feed 10 - Time"
+    type: time
+    optimistic: yes
+    initial_value: "00:00:00"
+    restore_value: true
+    web_server:
+      sorting_group_id: group_schedule
+      sorting_weight: 100
+
+  - platform: template
+    id: m11_time
+    name: "Feed 11 - Time"
+    type: time
+    optimistic: yes
+    initial_value: "00:00:00"
+    restore_value: true
+    web_server:
+      sorting_group_id: group_schedule
+      sorting_weight: 110
+
+  - platform: template
+    id: m12_time
+    name: "Feed 12 - Time"
+    type: time
+    optimistic: yes
+    initial_value: "00:00:00"
+    restore_value: true
+    web_server:
+      sorting_group_id: group_schedule
+      sorting_weight: 120
+
+# --- Number Components (Portions per moment, calibration & offline fallback) ---
 number:
   - platform: template
     id: manual_portions
@@ -599,14 +712,15 @@ number:
     restore_value: true
     optimistic: true
     mode: box
-    set_action: []
+    set_action:
+      - script.execute: update_ui_totals
     web_server:
       sorting_group_id: group_settings
       sorting_weight: 10
 
   - platform: template
     id: max_daily_portions
-    name: "Max Portions per Day (schedule limit)"
+    name: "Max Portions per Day (schedule cap)"
     min_value: 1
     max_value: 40
     step: 1
@@ -619,11 +733,9 @@ number:
       sorting_group_id: group_settings
       sorting_weight: 11
 
-  # How long the motor runs backwards during unjam (adjustable without reflashing).
-  # One portion = 120° in ~3.5 s (~34°/s); 1200 ms = ~41° backwards.
   - platform: template
     id: unjam_reverse_ms
-    name: "Unjam Reverse Time (ms)"
+    name: "Unjam Reverse Duration (ms)"
     unit_of_measurement: "ms"
     min_value: 200
     max_value: 1500
@@ -639,7 +751,7 @@ number:
 
   - platform: template
     id: emergency_interval_hours
-    name: "Emergency Feeding Interval (hours)"
+    name: "Offline Interval (hours)"
     min_value: 1
     max_value: 12
     step: 1
@@ -654,7 +766,7 @@ number:
 
   - platform: template
     id: emergency_portions
-    name: "Emergency Feeding Portions (0 = auto from schedule)"
+    name: "Offline Portions (0 = auto from schedule)"
     min_value: 0
     max_value: 6
     step: 1
@@ -667,10 +779,10 @@ number:
       sorting_group_id: group_settings
       sorting_weight: 22
 
-  # 8 feeding times - Portions (0 = disabled)
+  # 12 Feeding moments - Portions (0 = disabled)
   - platform: template
     id: m1_portions
-    name: "Feeding 1 - Portions (0 = off)"
+    name: "Feed 1 - Portions (0 = off)"
     min_value: 0
     max_value: 6
     step: 1
@@ -678,29 +790,15 @@ number:
     restore_value: true
     optimistic: true
     mode: box
-    set_action: []
+    set_action:
+      - script.execute: update_ui_totals
     web_server:
       sorting_group_id: group_schedule
       sorting_weight: 11
 
   - platform: template
     id: m2_portions
-    name: "Feeding 2 - Portions (0 = off)"
-    min_value: 0
-    max_value: 6
-    step: 1
-    initial_value: 0
-    restore_value: true
-    optimistic: true
-    mode: box
-    set_action: []
-    web_server:
-      sorting_group_id: group_schedule
-      sorting_weight: 21
-
-  - platform: template
-    id: m3_portions
-    name: "Feeding 3 - Portions (0 = off)"
+    name: "Feed 2 - Portions (0 = off)"
     min_value: 0
     max_value: 6
     step: 1
@@ -708,29 +806,15 @@ number:
     restore_value: true
     optimistic: true
     mode: box
-    set_action: []
+    set_action:
+      - script.execute: update_ui_totals
     web_server:
       sorting_group_id: group_schedule
-      sorting_weight: 31
+      sorting_weight: 21
 
   - platform: template
-    id: m4_portions
-    name: "Feeding 4 - Portions (0 = off)"
-    min_value: 0
-    max_value: 6
-    step: 1
-    initial_value: 0
-    restore_value: true
-    optimistic: true
-    mode: box
-    set_action: []
-    web_server:
-      sorting_group_id: group_schedule
-      sorting_weight: 41
-
-  - platform: template
-    id: m5_portions
-    name: "Feeding 5 - Portions (0 = off)"
+    id: m3_portions
+    name: "Feed 3 - Portions (0 = off)"
     min_value: 0
     max_value: 6
     step: 1
@@ -738,29 +822,15 @@ number:
     restore_value: true
     optimistic: true
     mode: box
-    set_action: []
+    set_action:
+      - script.execute: update_ui_totals
     web_server:
       sorting_group_id: group_schedule
-      sorting_weight: 51
+      sorting_weight: 31
 
   - platform: template
-    id: m6_portions
-    name: "Feeding 6 - Portions (0 = off)"
-    min_value: 0
-    max_value: 6
-    step: 1
-    initial_value: 0
-    restore_value: true
-    optimistic: true
-    mode: box
-    set_action: []
-    web_server:
-      sorting_group_id: group_schedule
-      sorting_weight: 61
-
-  - platform: template
-    id: m7_portions
-    name: "Feeding 7 - Portions (0 = off)"
+    id: m4_portions
+    name: "Feed 4 - Portions (0 = off)"
     min_value: 0
     max_value: 6
     step: 1
@@ -768,14 +838,15 @@ number:
     restore_value: true
     optimistic: true
     mode: box
-    set_action: []
+    set_action:
+      - script.execute: update_ui_totals
     web_server:
       sorting_group_id: group_schedule
-      sorting_weight: 71
+      sorting_weight: 41
 
   - platform: template
-    id: m8_portions
-    name: "Feeding 8 - Portions (0 = off)"
+    id: m5_portions
+    name: "Feed 5 - Portions (0 = off)"
     min_value: 0
     max_value: 6
     step: 1
@@ -783,12 +854,125 @@ number:
     restore_value: true
     optimistic: true
     mode: box
-    set_action: []
+    set_action:
+      - script.execute: update_ui_totals
+    web_server:
+      sorting_group_id: group_schedule
+      sorting_weight: 51
+
+  - platform: template
+    id: m6_portions
+    name: "Feed 6 - Portions (0 = off)"
+    min_value: 0
+    max_value: 6
+    step: 1
+    initial_value: 0
+    restore_value: true
+    optimistic: true
+    mode: box
+    set_action:
+      - script.execute: update_ui_totals
+    web_server:
+      sorting_group_id: group_schedule
+      sorting_weight: 61
+
+  - platform: template
+    id: m7_portions
+    name: "Feed 7 - Portions (0 = off)"
+    min_value: 0
+    max_value: 6
+    step: 1
+    initial_value: 0
+    restore_value: true
+    optimistic: true
+    mode: box
+    set_action:
+      - script.execute: update_ui_totals
+    web_server:
+      sorting_group_id: group_schedule
+      sorting_weight: 71
+
+  - platform: template
+    id: m8_portions
+    name: "Feed 8 - Portions (0 = off)"
+    min_value: 0
+    max_value: 6
+    step: 1
+    initial_value: 0
+    restore_value: true
+    optimistic: true
+    mode: box
+    set_action:
+      - script.execute: update_ui_totals
     web_server:
       sorting_group_id: group_schedule
       sorting_weight: 81
 
-# --- Buttons (control) ---
+  - platform: template
+    id: m9_portions
+    name: "Feed 9 - Portions (0 = off)"
+    min_value: 0
+    max_value: 6
+    step: 1
+    initial_value: 0
+    restore_value: true
+    optimistic: true
+    mode: box
+    set_action:
+      - script.execute: update_ui_totals
+    web_server:
+      sorting_group_id: group_schedule
+      sorting_weight: 91
+
+  - platform: template
+    id: m10_portions
+    name: "Feed 10 - Portions (0 = off)"
+    min_value: 0
+    max_value: 6
+    step: 1
+    initial_value: 0
+    restore_value: true
+    optimistic: true
+    mode: box
+    set_action:
+      - script.execute: update_ui_totals
+    web_server:
+      sorting_group_id: group_schedule
+      sorting_weight: 101
+
+  - platform: template
+    id: m11_portions
+    name: "Feed 11 - Portions (0 = off)"
+    min_value: 0
+    max_value: 6
+    step: 1
+    initial_value: 0
+    restore_value: true
+    optimistic: true
+    mode: box
+    set_action:
+      - script.execute: update_ui_totals
+    web_server:
+      sorting_group_id: group_schedule
+      sorting_weight: 111
+
+  - platform: template
+    id: m12_portions
+    name: "Feed 12 - Portions (0 = off)"
+    min_value: 0
+    max_value: 6
+    step: 1
+    initial_value: 0
+    restore_value: true
+    optimistic: true
+    mode: box
+    set_action:
+      - script.execute: update_ui_totals
+    web_server:
+      sorting_group_id: group_schedule
+      sorting_weight: 121
+
+# --- Buttons (Controls) ---
 button:
   - platform: template
     name: "Dispense 1 Portion Now"
@@ -818,6 +1002,14 @@ button:
       sorting_weight: 32
 
   - platform: template
+    name: "Sort Schedule Chronologically"
+    on_press:
+      - script.execute: sort_schedules
+    web_server:
+      sorting_group_id: group_schedule
+      sorting_weight: 1
+
+  - platform: template
     name: "Unjam Motor"
     entity_category: config
     on_press:
@@ -830,8 +1022,105 @@ button:
       sorting_group_id: group_settings
       sorting_weight: 30
 
-# --- Scripts (dispensing logic & emergency protection) ---
+  - platform: template
+    name: "Reset Daily Counter"
+    entity_category: config
+    on_press:
+      - lambda: |-
+          id(daily_fed_portions_count) = 0;
+          ESP_LOGI("feeder", "Daily counter manually reset to 0.");
+      - script.execute: update_ui_totals
+    web_server:
+      sorting_group_id: group_settings
+      sorting_weight: 31
+
+# --- Scripts (Dispensing Logic, Sorting & Fail-Safe) ---
 script:
+  # Helper script to immediately refresh all UI text sensors on change
+  - id: update_ui_totals
+    mode: restart
+    then:
+      - component.update: daily_fed_portions
+      - component.update: daily_fed_grams
+      - component.update: daily_planned_portions
+      - component.update: daily_planned_grams
+      - component.update: last_fed_time
+      - component.update: feeder_status
+      - lambda: 'id(feeder_fault_sensor).publish_state(id(feeder_fault));'
+
+  # Sorts Feed 1 through 12 chronologically: active slots (portions > 0) at the top by time,
+  # disabled slots (0 portions) at the bottom and set to 00:00 for a clean list.
+  - id: sort_schedules
+    mode: single
+    then:
+      - lambda: |-
+          esphome::datetime::TimeEntity* times[12] = {
+            id(m1_time),  id(m2_time),  id(m3_time),  id(m4_time),
+            id(m5_time),  id(m6_time),  id(m7_time),  id(m8_time),
+            id(m9_time),  id(m10_time), id(m11_time), id(m12_time)
+          };
+          esphome::number::Number* portions[12] = {
+            id(m1_portions),  id(m2_portions),  id(m3_portions),  id(m4_portions),
+            id(m5_portions),  id(m6_portions),  id(m7_portions),  id(m8_portions),
+            id(m9_portions),  id(m10_portions), id(m11_portions), id(m12_portions)
+          };
+
+          struct Slot {
+            int h;
+            int m;
+            int p;
+          };
+          Slot slots[12];
+
+          for (int i = 0; i < 12; i++) {
+            float raw_p = portions[i]->state;
+            int p_val = (std::isnan(raw_p) || raw_p <= 0.0f) ? 0 : (int)roundf(raw_p);
+            if (p_val > 0) {
+              slots[i] = {times[i]->hour, times[i]->minute, p_val};
+            } else {
+              // Set unused moments to 00:00 so they are identical and sink to the bottom
+              slots[i] = {0, 0, 0};
+            }
+          }
+
+          for (int i = 0; i < 11; i++) {
+            for (int j = i + 1; j < 12; j++) {
+              bool a_active = slots[i].p > 0;
+              bool b_active = slots[j].p > 0;
+              int a_min = slots[i].h * 60 + slots[i].m;
+              int b_min = slots[j].h * 60 + slots[j].m;
+
+              bool swap = false;
+              if (!a_active && b_active) {
+                swap = true;
+              } else if (a_active && b_active && b_min < a_min) {
+                swap = true;
+              }
+
+              if (swap) {
+                Slot tmp = slots[i];
+                slots[i] = slots[j];
+                slots[j] = tmp;
+              }
+            }
+          }
+
+          for (int i = 0; i < 12; i++) {
+            if (times[i]->hour != slots[i].h || times[i]->minute != slots[i].m) {
+              auto t_call = times[i]->make_call();
+              t_call.set_time(slots[i].h, slots[i].m, 0);
+              t_call.perform();
+            }
+            int cur_p = std::isnan(portions[i]->state) ? 0 : (int)roundf(portions[i]->state);
+            if (cur_p != slots[i].p) {
+              auto p_call = portions[i]->make_call();
+              p_call.set_value((float)slots[i].p);
+              p_call.perform();
+            }
+          }
+          ESP_LOGI("feeder", "Feeding schedule (12 slots) sorted chronologically.");
+      - script.execute: update_ui_totals
+
   - id: dispense_single_portion
     mode: single
     then:
@@ -840,28 +1129,28 @@ script:
           id(cam_left) = false;
           id(dispense_t0) = millis();
       - switch.turn_on: motor_right
-      # 1. Wait until the cam releases the switch (sensor OFF, max 2 s)
+      # 1. Wait until the cam releases the microswitch (sensor OFF, max 2s)
       - wait_until:
           condition:
             binary_sensor.is_off: motor_rotation_sensor
           timeout: 2000ms
-      # Remember whether the cam really released (otherwise the motor is stuck)
+      # Record whether the cam genuinely released (otherwise the motor is stalled)
       - lambda: |-
           id(cam_left) = !id(motor_rotation_sensor).state;
           ESP_LOGI("feeder", "First click after %u ms (cam released: %s)",
                    (unsigned)(millis() - id(dispense_t0)), id(cam_left) ? "yes" : "NO");
-      # 2. Wait until the next cam reaches the switch (sensor ON, max 4 s)
+      # 2. Wait until the next cam reaches the microswitch (sensor ON, max 4s)
       - wait_until:
           condition:
             binary_sensor.is_on: motor_rotation_sensor
           timeout: 4s
       - switch.turn_off: motor_right
       - lambda: |-
-          ESP_LOGI("feeder", "Rotation ended after %u ms (sensor %s)",
+          ESP_LOGI("feeder", "Turn finished after %u ms (sensor %s)",
                    (unsigned)(millis() - id(dispense_t0)),
                    id(motor_rotation_sensor).state ? "ON" : "OFF");
 
-      # Success = cam released AND back on the switch
+      # Success = cam released AND is back on the switch
       - if:
           condition:
             lambda: 'return id(cam_left) && id(motor_rotation_sensor).state;'
@@ -874,7 +1163,6 @@ script:
             - light.turn_on: gpio10_red_light
             - script.execute: unjam_routine
             - script.wait: unjam_routine
-            # unjam_routine sets feeder_fault: false = success
             - lambda: 'id(last_dispense_ok) = !id(feeder_fault);'
 
   - id: unjam_routine
@@ -890,9 +1178,6 @@ script:
                    id(motor_rotation_sensor).state ? "ON (cam still on switch)" : "OFF (cam released)");
       - delay: 350ms
       - switch.turn_on: motor_right
-      # Did reversing pull the cam off the switch (sensor OFF)? Then first go back to
-      # that starting cam, otherwise back-and-forth counts as a dispensed portion
-      # although nothing was rotated net.
       - if:
           condition:
             binary_sensor.is_off: motor_rotation_sensor
@@ -905,7 +1190,6 @@ script:
           condition:
             binary_sensor.is_off: motor_rotation_sensor
           timeout: 2000ms
-      # Remember whether the cam really released
       - lambda: 'id(cam_left) = !id(motor_rotation_sensor).state;'
       - wait_until:
           condition:
@@ -921,14 +1205,14 @@ script:
           else:
             - light.turn_on: gpio10_red_light
             - lambda: 'id(feeder_fault) = true;'
-      # Update status immediately, but not in the middle of a dispensing round
       - lambda: |-
           if (!id(dispense_in_progress)) {
             id(feeder_status).publish_state(id(feeder_fault) ?
-              "Fault: check motor / clear jam" : "Ready");
+              "Fault: check motor / unjam" : "Ready");
+            id(feeder_fault_sensor).publish_state(id(feeder_fault));
           }
 
-  # Central safe dispensing loop with actual portion count
+  # Central safe dispensing loop counting actually completed portions
   - id: dispense_multiple_portions
     mode: single
     parameters:
@@ -937,16 +1221,14 @@ script:
       - lambda: |-
           id(dispense_in_progress) = true;
           id(dispensed_ok_count) = 0;
-          // Clear fault at the start of each round, otherwise an earlier fault
-          // blocks all following feedings (schedule + emergency feeding)
-          id(feeder_fault) = false;
+          id(run_aborted) = false;
           id(feeder_status).publish_state("Dispensing...");
       - repeat:
           count: !lambda 'return count;'
           then:
             - if:
                 condition:
-                  lambda: 'return !id(feeder_fault);'
+                  lambda: 'return !id(run_aborted);'
                 then:
                   - script.execute: dispense_single_portion
                   - script.wait: dispense_single_portion
@@ -955,6 +1237,7 @@ script:
                         id(dispensed_ok_count)++;
                       } else {
                         id(feeder_fault) = true;
+                        id(run_aborted) = true;
                       }
                   - delay: 500ms
       - lambda: |-
@@ -962,13 +1245,6 @@ script:
           int actual = id(dispensed_ok_count);
           if (actual > 0) {
             id(daily_fed_portions_count) += actual;
-            char buf_p[32];
-            sprintf(buf_p, "%d portions", id(daily_fed_portions_count));
-            id(daily_fed_portions).publish_state(buf_p);
-
-            char buf_g[32];
-            sprintf(buf_g, "%.1f g", (float)id(daily_fed_portions_count) * id(gram_per_portion).state);
-            id(daily_fed_grams).publish_state(buf_g);
 
             char buf[64];
             auto t = id(sntp_time).now();
@@ -976,19 +1252,13 @@ script:
               t.strftime(buf, sizeof(buf), "%H:%M:%S");
               id(last_fed_time_str) = std::string(buf) + " (" + std::to_string(actual) + " portions)";
             } else {
-              snprintf(buf, sizeof(buf), "Emergency feeding (%d portions)", actual);
+              snprintf(buf, sizeof(buf), "Offline feed (%d portions)", actual);
               id(last_fed_time_str) = std::string(buf);
             }
-            id(last_fed_time).publish_state(id(last_fed_time_str));
           }
+      - script.execute: update_ui_totals
 
-          if (id(feeder_fault)) {
-            id(feeder_status).publish_state("Fault: check motor / clear jam");
-          } else {
-            id(feeder_status).publish_state("Ready");
-          }
-
-  # Per-minute evaluation of the 8 schedules with daily limit check
+  # Per-minute evaluation of the 12 schedule slots with daily cap check
   - id: check_schedules
     mode: single
     then:
@@ -996,56 +1266,54 @@ script:
           auto time_now = id(sntp_time).now();
           if (!time_now.is_valid() || id(dispense_in_progress)) return;
 
-          // Dedupe: process each calendar minute only once
-          // (on_time and on_time_sync can both fire in the same minute)
+          // Dedupe: only process each calendar minute once
           int key = time_now.day_of_year * 1440 + time_now.hour * 60 + time_now.minute;
           if (key == id(last_schedule_key)) return;
           id(last_schedule_key) = key;
 
-          // Daily midnight reset
+          // Daily midnight reset + automatic chronological sort
           if (id(last_midnight_day) != time_now.day_of_year) {
             id(last_midnight_day) = time_now.day_of_year;
             id(daily_fed_portions_count) = 0;
-            id(daily_fed_portions).publish_state("0 portions");
-            id(daily_fed_grams).publish_state("0.0 g");
+            id(sort_schedules).execute();
           }
 
           int cur_h = time_now.hour;
           int cur_m = time_now.minute;
 
-          int portions_to_dispense = 0;
+          esphome::datetime::TimeEntity* times[12] = {
+            id(m1_time),  id(m2_time),  id(m3_time),  id(m4_time),
+            id(m5_time),  id(m6_time),  id(m7_time),  id(m8_time),
+            id(m9_time),  id(m10_time), id(m11_time), id(m12_time)
+          };
+          esphome::number::Number* portions[12] = {
+            id(m1_portions),  id(m2_portions),  id(m3_portions),  id(m4_portions),
+            id(m5_portions),  id(m6_portions),  id(m7_portions),  id(m8_portions),
+            id(m9_portions),  id(m10_portions), id(m11_portions), id(m12_portions)
+          };
 
-          if (id(m1_portions).state > 0 && id(m1_time).hour == cur_h && id(m1_time).minute == cur_m) {
-            portions_to_dispense += (int)id(m1_portions).state;
-          }
-          if (id(m2_portions).state > 0 && id(m2_time).hour == cur_h && id(m2_time).minute == cur_m) {
-            portions_to_dispense += (int)id(m2_portions).state;
-          }
-          if (id(m3_portions).state > 0 && id(m3_time).hour == cur_h && id(m3_time).minute == cur_m) {
-            portions_to_dispense += (int)id(m3_portions).state;
-          }
-          if (id(m4_portions).state > 0 && id(m4_time).hour == cur_h && id(m4_time).minute == cur_m) {
-            portions_to_dispense += (int)id(m4_portions).state;
-          }
-          if (id(m5_portions).state > 0 && id(m5_time).hour == cur_h && id(m5_time).minute == cur_m) {
-            portions_to_dispense += (int)id(m5_portions).state;
-          }
-          if (id(m6_portions).state > 0 && id(m6_time).hour == cur_h && id(m6_time).minute == cur_m) {
-            portions_to_dispense += (int)id(m6_portions).state;
-          }
-          if (id(m7_portions).state > 0 && id(m7_time).hour == cur_h && id(m7_time).minute == cur_m) {
-            portions_to_dispense += (int)id(m7_portions).state;
-          }
-          if (id(m8_portions).state > 0 && id(m8_time).hour == cur_h && id(m8_time).minute == cur_m) {
-            portions_to_dispense += (int)id(m8_portions).state;
+          int portions_to_dispense = 0;
+          for (int i = 0; i < 12; i++) {
+            if (!std::isnan(portions[i]->state) && portions[i]->state > 0.0f &&
+                times[i]->hour == cur_h && times[i]->minute == cur_m) {
+              portions_to_dispense += (int)roundf(portions[i]->state);
+            }
           }
 
           if (portions_to_dispense > 0) {
             float max_p = id(max_daily_portions).state;
-            if (!isnan(max_p) && max_p > 0 && (id(daily_fed_portions_count) + portions_to_dispense) > max_p) {
-              ESP_LOGW("feeder", "Daily dispense limit reached for today (%d + %d > %.0f)", 
-                       id(daily_fed_portions_count), portions_to_dispense, max_p);
-              return;
+            if (!std::isnan(max_p) && max_p > 0) {
+              int remaining = (int)max_p - id(daily_fed_portions_count);
+              if (remaining <= 0) {
+                ESP_LOGW("feeder", "Daily portion cap reached for today (%d / %.0f)",
+                         id(daily_fed_portions_count), max_p);
+                return;
+              }
+              if (portions_to_dispense > remaining) {
+                ESP_LOGW("feeder", "Portions capped to daily limit: %d instead of %d",
+                         remaining, portions_to_dispense);
+                portions_to_dispense = remaining;
+              }
             }
             id(dispense_multiple_portions).execute(portions_to_dispense);
           }
