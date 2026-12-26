@@ -147,6 +147,11 @@ globals:
     restore_value: yes
     initial_value: '0'
 
+  - id: daily_manual_portions_count
+    type: int
+    restore_value: yes
+    initial_value: '0'
+
   - id: last_midnight_day
     type: int
     restore_value: yes
@@ -213,7 +218,7 @@ interval:
 
           id(last_offline_feed_millis) = now_ms;
           ESP_LOGW("feeder", "Offline fallback activated due to invalid clock: %d portions", portions);
-          id(dispense_multiple_portions).execute(portions);
+          id(dispense_multiple_portions).execute(portions, false);
 
 # --- PWM & Status LEDs ---
 output:
@@ -371,6 +376,7 @@ binary_sensor:
               - script.execute:
                   id: dispense_multiple_portions
                   count: 1
+                  is_manual: true
 
   # Fault sensor for Home Assistant notifications
   - platform: template
@@ -561,6 +567,18 @@ text_sensor:
     web_server:
       sorting_group_id: group_status
       sorting_weight: 23
+
+  - platform: template
+    id: daily_manual_portions
+    name: "Extra (portions)"
+    update_interval: never
+    lambda: |-
+      char buf[32];
+      snprintf(buf, sizeof(buf), "%d portions", id(daily_manual_portions_count));
+      return std::string(buf);
+    web_server:
+      sorting_group_id: group_status
+      sorting_weight: 24
 
 # --- Datetime Components (12 Moments - Unused slots default to 00:00:00) ---
 datetime:
@@ -995,6 +1013,7 @@ button:
             - script.execute:
                 id: dispense_multiple_portions
                 count: 1
+                is_manual: true
     web_server:
       sorting_group_id: group_status
       sorting_weight: 30
@@ -1007,7 +1026,7 @@ button:
             lambda: 'return !id(dispense_in_progress);'
           then:
             - lambda: |-
-                id(dispense_multiple_portions).execute((int)id(manual_portions).state);
+                id(dispense_multiple_portions).execute((int)id(manual_portions).state, true);
     web_server:
       sorting_group_id: group_status
       sorting_weight: 32
@@ -1039,6 +1058,7 @@ button:
     on_press:
       - lambda: |-
           id(daily_fed_portions_count) = 0;
+          id(daily_manual_portions_count) = 0;
           ESP_LOGI("feeder", "Daily counter manually reset to 0.");
       - script.execute: update_ui_totals
     web_server:
@@ -1055,6 +1075,7 @@ script:
       - component.update: daily_fed_grams
       - component.update: daily_planned_portions
       - component.update: daily_planned_grams
+      - component.update: daily_manual_portions
       - component.update: last_fed_time
       - component.update: feeder_status
       - lambda: 'id(feeder_fault_sensor).publish_state(id(feeder_fault));'
@@ -1179,7 +1200,9 @@ script:
   - id: unjam_routine
     mode: single
     then:
-      - lambda: 'id(cam_left) = false;'
+      - lambda: |-
+          id(cam_left) = false;
+          id(feeder_status).publish_state("Unjamming motor...");
       - switch.turn_on: motor_left
       - delay: !lambda 'return (uint32_t) id(unjam_reverse_ms).state;'
       - switch.turn_off: motor_left
@@ -1221,6 +1244,8 @@ script:
             id(feeder_status).publish_state(id(feeder_fault) ?
               "Fault: check motor / unjam" : "Ready");
             id(feeder_fault_sensor).publish_state(id(feeder_fault));
+          } else {
+            id(feeder_status).publish_state("Dispensing...");
           }
 
   # Central safe dispensing loop counting actually completed portions
@@ -1228,6 +1253,7 @@ script:
     mode: single
     parameters:
       count: int
+      is_manual: bool
     then:
       - lambda: |-
           id(dispense_in_progress) = true;
@@ -1256,6 +1282,9 @@ script:
           int actual = id(dispensed_ok_count);
           if (actual > 0) {
             id(daily_fed_portions_count) += actual;
+            if (is_manual) {
+              id(daily_manual_portions_count) += actual;
+            }
 
             char buf[64];
             auto t = id(sntp_time).now();
@@ -1286,6 +1315,7 @@ script:
           if (id(last_midnight_day) != time_now.day_of_year) {
             id(last_midnight_day) = time_now.day_of_year;
             id(daily_fed_portions_count) = 0;
+            id(daily_manual_portions_count) = 0;
             id(sort_schedules).execute();
           }
 
@@ -1326,5 +1356,5 @@ script:
                 portions_to_dispense = remaining;
               }
             }
-            id(dispense_multiple_portions).execute(portions_to_dispense);
+            id(dispense_multiple_portions).execute(portions_to_dispense, false);
           }
