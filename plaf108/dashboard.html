@@ -7,19 +7,17 @@
 <style>
 :root{
   color-scheme:light;
-  --bg:#f4f5f7;--card:#ffffff;--text:#14171a;--muted:#65707d;--border:#e5e7eb;
+  --bg:#f4f5f7;--card:#fff;--text:#14171a;--muted:#65707d;--border:#e5e7eb;
   --accent:#2563eb;--accent-soft:#eff6ff;--ok:#16a34a;--ok-soft:#dcfce7;
   --warn:#d97706;--warn-soft:#fef3c7;--err:#dc2626;--err-soft:#fee2e2;
-  --shadow:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
-  --r:14px;
+  --shadow:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);--r:14px;
 }
 @media(prefers-color-scheme:dark){
   :root{
     color-scheme:dark;
     --bg:#0f1115;--card:#181b21;--text:#f1f3f5;--muted:#9aa4b2;--border:#272b33;
     --accent:#3b82f6;--accent-soft:#17253d;--ok:#22c55e;--ok-soft:#14281d;
-    --warn:#f59e0b;--warn-soft:#2b2110;--err:#ef4444;--err-soft:#2d1517;
-    --shadow:none;
+    --warn:#f59e0b;--warn-soft:#2b2110;--err:#ef4444;--err-soft:#2d1517;--shadow:none;
   }
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -42,10 +40,6 @@ body{margin:0;padding:16px 14px 40px;background:var(--bg);color:var(--text);
 .chdr h2{margin:0;font-size:13px;font-weight:700;text-transform:uppercase;
   letter-spacing:.04em;color:var(--muted)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.stat{background:var(--bg);border-radius:10px;padding:9px 11px}
-.stat .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
-.stat .v{font-size:14px;font-weight:600;margin-top:2px;word-break:break-word}
-.prog-wrap{margin:12px 0 6px}
 .prog-top{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px}
 .prog-top b{font-weight:700}
 .bar{position:relative;display:flex;height:10px;background:var(--bg);border-radius:99px;overflow:hidden}
@@ -59,7 +53,6 @@ body{margin:0;padding:16px 14px 40px;background:var(--bg);color:var(--text);
 .extra-chip{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;
   font-size:11px;font-weight:700;background:var(--warn-soft);color:var(--warn);
   vertical-align:middle;font-variant-numeric:tabular-nums}
-.actions{display:grid;grid-template-columns:1.2fr 1fr;gap:8px;margin-top:12px}
 button{appearance:none;border:0;border-radius:10px;padding:11px 12px;font:inherit;
   font-weight:600;cursor:pointer;transition:transform .08s,opacity .15s}
 button:active{transform:scale(.97)}
@@ -98,21 +91,19 @@ button:active{transform:scale(.97)}
 .next-tag{display:block;font-size:8px;font-weight:800;letter-spacing:.04em;color:var(--accent);
   line-height:1;margin-top:2px;text-transform:uppercase}
 .idx{font-size:12px;font-weight:700;color:var(--muted);text-align:center}
-.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .time-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px;
   font:inherit;font-weight:600;color:var(--text);background:var(--bg);
   border:1px solid var(--border);border-radius:8px;padding:7px 10px;
   font-variant-numeric:tabular-nums;cursor:pointer;text-align:left}
 .time-btn svg{color:var(--muted);flex-shrink:0}
 .time-btn.editing{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
-input[type=number]{
-  width:100%;font:inherit;font-weight:600;color:var(--text);background:var(--bg);
-  border:1px solid var(--border);border-radius:8px;padding:7px 9px;
-  font-variant-numeric:tabular-nums}
+input[type=number]{width:100%;font:inherit;font-weight:600;color:var(--text);background:var(--bg);
+  border:1px solid var(--border);border-radius:8px;padding:7px 9px;font-variant-numeric:tabular-nums}
 input[type=number]:focus,input[type=number]:focus-visible{outline:none;box-shadow:none}
-dialog.tp{background:var(--card);color:var(--text);border:1px solid var(--border);
-  border-radius:16px;padding:18px;width:min(300px,90vw);box-shadow:0 20px 50px rgba(0,0,0,.35)}
-dialog.tp::backdrop{background:rgba(0,0,0,.5)}
+dialog{background:var(--card);color:var(--text);border:1px solid var(--border);
+  border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog.tp{padding:18px;width:min(300px,90vw)}
 dialog.tp h3{margin:0 0 14px;font-size:15px;font-weight:700;text-align:center}
 .tp-grid{display:flex;align-items:center;justify-content:center;gap:10px}
 .tp-col{display:flex;flex-direction:column;align-items:center;gap:6px}
@@ -121,20 +112,13 @@ dialog.tp h3{margin:0 0 14px;font-size:15px;font-weight:700;text-align:center}
 .tp-col input{width:68px;text-align:center;font-size:26px;padding:8px 4px;border-radius:10px}
 .tp-sep{font-size:26px;font-weight:700;color:var(--muted);padding-bottom:2px}
 .tp-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
-dialog.busy{background:var(--card);color:var(--text);border:1px solid var(--border);
-  border-radius:16px;padding:24px 22px;width:min(260px,84vw);text-align:center;
-  box-shadow:0 20px 50px rgba(0,0,0,.35)}
-dialog.busy::backdrop{background:rgba(0,0,0,.55)}
+dialog.busy{padding:24px 22px;width:min(260px,84vw);text-align:center}
 .spin{width:38px;height:38px;margin:0 auto 14px;border-radius:50%;
-  border:3.5px solid var(--border);border-top-color:var(--accent);
-  animation:sp .8s linear infinite}
+  border:3.5px solid var(--border);border-top-color:var(--accent);animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 dialog.busy h3{margin:0 0 4px;font-size:15px;font-weight:700}
 dialog.busy p{margin:0;font-size:12px;color:var(--muted)}
-dialog.cfm{background:var(--card);color:var(--text);border:1px solid var(--border);
-  border-radius:16px;padding:20px;width:min(310px,90vw);text-align:center;
-  box-shadow:0 20px 50px rgba(0,0,0,.35)}
-dialog.cfm::backdrop{background:rgba(0,0,0,.55)}
+dialog.cfm{padding:20px;width:min(310px,90vw);text-align:center}
 dialog.cfm h3{margin:0 0 8px;font-size:16px;font-weight:700}
 dialog.cfm p{margin:0;font-size:13px;color:var(--muted);line-height:1.45}
 .srow{display:flex;align-items:center;justify-content:space-between;gap:12px;
@@ -164,16 +148,18 @@ details[open] summary{margin-bottom:10px}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="ic-clk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+</svg>
 <div class="wrap">
   <div class="hdr">
     <div>
-      <h1 id="title">Petlibro Feeder</h1>
+      <h1>Petlibro Feeder</h1>
       <div class="sub" id="conn">Connecting…</div>
     </div>
     <div class="pill" id="statusPill"><span class="dot"></span><span id="statusTxt">—</span></div>
   </div>
 
-  <!-- STATUS & MANUAL -->
   <div class="card">
     <div class="meta-row">
       <span class="chip" id="hopperChip"><span id="hopperIco"></span><span id="hopper">—</span></span>
@@ -181,12 +167,12 @@ details[open] summary{margin-bottom:10px}
     </div>
     <div class="feed-multi">
       <div class="stepper">
-        <button onclick="stepManual(-1)">−</button>
+        <button type="button" onclick="stepManual(-1)">−</button>
         <span id="manVal">1</span>
-        <button onclick="stepManual(1)">+</button>
+        <button type="button" onclick="stepManual(1)">+</button>
       </div>
-      <button class="btn-p" id="manBtn" onclick="feedSelected()">Feed 1 portion</button>
-      <button class="icon-btn" title="Unjam motor" aria-label="Unjam motor" onclick="askConfirm('Unjam motor?','The motor reverses briefly and completes one cycle.','Unjam',()=>press('button-unjam_motor','Unjamming…'))">
+      <button type="button" class="btn-p" id="manBtn" onclick="feedSelected()">Feed 1 portion</button>
+      <button type="button" class="icon-btn" title="Unjam motor" aria-label="Unjam motor" onclick="askConfirm('Unjam motor?','The motor reverses briefly and completes one cycle.','Unjam',()=>press('unjam','Unjamming…'))">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
       </button>
     </div>
@@ -195,7 +181,7 @@ details[open] summary{margin-bottom:10px}
         <span>Fed: <b id="fedLbl">0</b> / <b id="planLbl">0</b><span class="extra-chip hidden" id="extraChip">+0 extra</span></span>
         <span class="sub" id="gramLbl">0.0 / 0.0 g</span>
       </div>
-      <div class="bar" id="progBar"><i id="progFill"></i><i class="ex" id="progEx"></i><div class="ticks" id="progTicks"></div></div>
+      <div class="bar"><i id="progFill"></i><i class="ex" id="progEx"></i><div class="ticks" id="progTicks"></div></div>
       <div class="times-row">
         <span>Last: <span id="lastFeed">—</span></span>
         <span class="nxt" id="nextChip">Next: —</span>
@@ -203,28 +189,26 @@ details[open] summary{margin-bottom:10px}
     </div>
   </div>
 
-  <!-- SCHEDULE -->
   <div class="card">
     <div class="chdr">
       <h2>Schedule</h2>
-      <button class="btn-s btn-sm" onclick="press('button-sort_schedule','Sorted!')">Sort</button>
+      <button type="button" class="btn-s btn-sm" onclick="press('sort','Sorted!')">Sort</button>
     </div>
     <div id="slots"></div>
   </div>
 
-  <!-- SETTINGS -->
   <div class="card">
     <details>
       <summary><span>Settings &amp; Safety</span><span>▾</span></summary>
-      <div class="srow"><label>Grams / portion</label><input class="in" type="number" step="0.1" min="1" max="10" id="s_gpp" onchange="setNum('number-grams__portion',this.value)"></div>
-      <div class="srow"><label>Max portions / day</label><input class="in" type="number" step="1" min="1" max="40" id="s_max" onchange="setNum('number-max__day',this.value)"></div>
-      <div class="srow"><label>Unjam reverse (ms)</label><input class="in" type="number" step="50" min="200" max="1500" id="s_unj" onchange="setNum('number-unjam_ms',this.value)"></div>
-      <div class="srow"><label>Offline fallback</label><label class="tog"><input type="checkbox" id="s_off" onchange="setSw('switch-offline_fallback',this.checked)"><span></span></label></div>
-      <div class="srow"><label>Offline interval (h)</label><input class="in" type="number" step="1" min="1" max="12" id="s_oi" onchange="setNum('number-offline_interval_h',this.value)"></div>
-      <div class="srow"><label>Offline portions (0=auto)</label><input class="in" type="number" step="1" min="0" max="6" id="s_op" onchange="setNum('number-offline_portions',this.value)"></div>
+      <div class="srow"><label>Grams / portion</label><input class="in" type="number" step="0.1" min="1" max="10" id="s_gpp" onchange="setNum('gpp',this.value)"></div>
+      <div class="srow"><label>Max portions / day</label><input class="in" type="number" step="1" min="1" max="40" id="s_max" onchange="setNum('max',this.value)"></div>
+      <div class="srow"><label>Unjam reverse (ms)</label><input class="in" type="number" step="50" min="200" max="1500" id="s_unj" onchange="setNum('unj',this.value)"></div>
+      <div class="srow"><label>Offline fallback</label><label class="tog"><input type="checkbox" id="s_off" onchange="setSw('off',this.checked)"><span></span></label></div>
+      <div class="srow"><label>Offline interval (h)</label><input class="in" type="number" step="1" min="1" max="12" id="s_oi" onchange="setNum('oi',this.value)"></div>
+      <div class="srow"><label>Offline portions (0=auto)</label><input class="in" type="number" step="1" min="0" max="6" id="s_op" onchange="setNum('op',this.value)"></div>
       <div class="grid2" style="margin-top:12px">
-        <button class="btn-s" onclick="askConfirm('Reset daily counter?','Both scheduled and extra portion counts for today will be set to 0.','Reset',()=>press('button-reset_counter','Counter reset'),true)">Reset counter</button>
-        <button class="btn-d" onclick="askConfirm('Restart feeder?','The ESP32 will reboot and reconnect in a few seconds.','Restart',()=>setSw('switch-restart',true),true)">Restart</button>
+        <button type="button" class="btn-s" onclick="askConfirm('Reset daily counter?','Both scheduled and extra portion counts for today will be set to 0.','Reset',()=>press('reset','Counter reset'),true)">Reset counter</button>
+        <button type="button" class="btn-d" onclick="askConfirm('Restart feeder?','The ESP32 will reboot and reconnect in a few seconds.','Restart',()=>setSw('restart',true),true)">Restart</button>
       </div>
     </details>
   </div>
@@ -233,6 +217,7 @@ details[open] summary{margin-bottom:10px}
     RAM/SSE live UI · zero extra flash wear · <a id="nativeLink" href="/">Standard ESPHome UI</a>
   </div>
 </div>
+
 <div class="toast" id="toast"></div>
 <dialog class="busy" id="busyDlg">
   <div class="spin"></div>
@@ -240,15 +225,15 @@ details[open] summary{margin-bottom:10px}
   <p>Reversing briefly, please wait</p>
 </dialog>
 <dialog class="cfm" id="cfmDlg">
-  <h3 id="cfmTitle">Confirm</h3>
+  <h3 id="cfmTitle"></h3>
   <p id="cfmMsg"></p>
   <div class="tp-actions">
     <button type="button" class="btn-s" onclick="cfmDlg.close()">Cancel</button>
-    <button type="button" class="btn-p" id="cfmOk">OK</button>
+    <button type="button" class="btn-p" id="cfmOk"></button>
   </div>
 </dialog>
 <dialog class="tp" id="tDlg">
-  <h3 id="tpTitle">Edit time</h3>
+  <h3 id="tpTitle"></h3>
   <div class="tp-grid">
     <div class="tp-col">
       <button type="button" onclick="stepTp('h',1)">▲</button>
@@ -263,7 +248,7 @@ details[open] summary{margin-bottom:10px}
     </div>
   </div>
   <div class="tp-actions">
-    <button type="button" class="btn-s" onclick="closeTp()">Cancel</button>
+    <button type="button" class="btn-s" onclick="tDlg.close()">Cancel</button>
     <button type="button" class="btn-p" onclick="saveTp()">Save</button>
   </div>
 </dialog>
@@ -271,396 +256,358 @@ details[open] summary{margin-bottom:10px}
 <script>
 // Optional: set base URL if hosting this file on a separate server (e.g. "http://192.168.1.50")
 const BASE = "";
+const $ = id => document.getElementById(id);
+const pad2 = n => String(n).padStart(2, "0");
 const st = {};
 const byId = {};
-const ICO_CLOCK = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+const keyCache = {};
 
-const cfmDlg = document.getElementById("cfmDlg");
-let cfmCb = null;
-function askConfirm(title, msg, okText, cb, danger){
-  document.getElementById("cfmTitle").textContent = title;
-  document.getElementById("cfmMsg").textContent = msg;
-  const ok = document.getElementById("cfmOk");
-  ok.textContent = okText;
-  ok.className = danger ? "btn-d" : "btn-p";
-  cfmCb = cb;
-  cfmDlg.showModal();
-}
-document.getElementById("cfmOk").addEventListener("click", () => {
-  const fn = cfmCb; cfmCb = null; cfmDlg.close();
-  if (fn) fn();
-});
-cfmDlg.addEventListener("click", e => { if (e.target === cfmDlg) cfmDlg.close(); });
+const ICO = {
+  ok: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+  warn: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
+  plug: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>',
+  bat: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="10" x="2" y="7" rx="2"/><line x1="22" x2="22" y1="11" y2="13"/></svg>',
+};
 
-let editingSlot = 0;
-const tDlg = document.getElementById("tDlg");
-const pad2 = n => String(n).padStart(2, "0");
+const ACTION_MAP = {
+  feed1: ["button", ["feed 1", "geef 1"]],
+  feedN: ["button", ["feed portions", "geef porties"]],
+  sort: ["button", ["sort schedule", "sorteer"]],
+  unjam: ["button", ["unjam"]],
+  reset: ["button", ["reset"]],
+  man: ["number", ["portions", "aantal porties", "manual"]],
+  gpp: ["number", ["gram"]],
+  max: ["number", ["max"]],
+  unj: ["number", ["unjam"]],
+  oi: ["number", ["offline interval"]],
+  op: ["number", ["offline portions", "offline porties"]],
+  off: ["switch", ["offline"]],
+  restart: ["switch", ["restart", "herstart"]],
+};
 
-function clearAllEditing(){
-  document.querySelectorAll(".time-btn.editing").forEach(el => el.classList.remove("editing"));
-  editingSlot = 0;
-}
-function openTp(i){
-  clearAllEditing();
-  editingSlot = i;
-  const btn = document.getElementById("t_" + i);
-  btn.classList.add("editing");
-  const [h, m] = (btn.dataset.val || "00:00").split(":").map(Number);
-  document.getElementById("tpTitle").textContent = `Slot ${i}`;
-  document.getElementById("tpH").value = pad2(isNaN(h) ? 0 : h);
-  document.getElementById("tpM").value = pad2(isNaN(m) ? 0 : m);
-  tDlg.showModal();
-}
-function stepTp(part, d){
-  const el = document.getElementById(part === "h" ? "tpH" : "tpM");
-  const max = part === "h" ? 24 : 60;
-  el.value = pad2(((parseInt(el.value, 10) || 0) + d + max) % max);
-}
-function closeTp(){ tDlg.close(); }
-function saveTp(){
-  const i = editingSlot;
-  const h = Math.max(0, Math.min(23, parseInt(document.getElementById("tpH").value, 10) || 0));
-  const m = Math.max(0, Math.min(59, parseInt(document.getElementById("tpM").value, 10) || 0));
-  const hhmm = `${pad2(h)}:${pad2(m)}`;
-  const btn = document.getElementById("t_" + i);
-  if (btn) { btn.dataset.val = hhmm; btn.querySelector(".tv").textContent = hhmm; }
-  tDlg.close();
-  setTime(i, hhmm);
-}
-// Guarantees outline disappears on Save, Cancel, Escape, and backdrop tap
-tDlg.addEventListener("close", clearAllEditing);
-tDlg.addEventListener("click", e => { if (e.target === tDlg) tDlg.close(); });
+const els = {
+  conn: $("conn"), pill: $("statusPill"), sTxt: $("statusTxt"),
+  hChip: $("hopperChip"), hIco: $("hopperIco"), hopper: $("hopper"),
+  pChip: $("powerChip"), pIco: $("powerIco"), power: $("power"),
+  manVal: $("manVal"), manBtn: $("manBtn"),
+  fed: $("fedLbl"), plan: $("planLbl"), grams: $("gramLbl"),
+  exChip: $("extraChip"), pFill: $("progFill"), pEx: $("progEx"),
+  ticks: $("progTicks"), last: $("lastFeed"), next: $("nextChip"),
+  toast: $("toast"), busy: $("busyDlg"), cfm: $("cfmDlg"),
+  tDlg: $("tDlg"), tpH: $("tpH"), tpM: $("tpM"),
+};
 
-// Build 12 compact schedule rows
-const slotsEl = document.getElementById("slots");
+// Build and cache 12 compact schedule rows
+const slots = [];
+const slotsEl = $("slots");
 for (let i = 1; i <= 12; i++) {
   const row = document.createElement("div");
   row.className = "slot off";
-  row.id = "slot_" + i;
   row.innerHTML =
     `<div class="idx">${i}</div>` +
-    `<button type="button" class="time-btn" id="t_${i}" data-val="00:00" onclick="openTp(${i})"><span class="tv">00:00</span>${ICO_CLOCK}</button>` +
-    `<div class="stepper">` +
-      `<button onclick="stepSlot(${i},-1)">−</button>` +
-      `<span id="p_${i}">0</span>` +
-      `<button onclick="stepSlot(${i},1)">+</button>` +
-    `</div>`;
+    `<button type="button" class="time-btn" data-val="00:00" onclick="openTp(${i})"><span class="tv">00:00</span><svg width="15" height="15"><use href="#ic-clk"/></svg></button>` +
+    `<div class="stepper"><button type="button" onclick="stepSlot(${i},-1)">−</button><span>0</span><button type="button" onclick="stepSlot(${i},1)">+</button></div>`;
   slotsEl.appendChild(row);
+  slots[i] = {
+    row, idx: row.firstChild, btn: row.children[1],
+    tv: row.children[1].firstChild, pv: row.children[2].children[1],
+    val: "00:00", p: 0,
+  };
 }
 
-function toast(msg){
-  const t = document.getElementById("toast");
-  t.textContent = msg; t.classList.add("show");
-  clearTimeout(toast._t);
-  toast._t = setTimeout(() => t.classList.remove("show"), 1800);
+// Confirmation dialog
+let cfmCb = null;
+function askConfirm(title, msg, okText, cb, danger){
+  $("cfmTitle").textContent = title;
+  $("cfmMsg").textContent = msg;
+  const ok = $("cfmOk");
+  ok.textContent = okText;
+  ok.className = danger ? "btn-d" : "btn-p";
+  cfmCb = cb;
+  els.cfm.showModal();
 }
+$("cfmOk").addEventListener("click", () => {
+  const fn = cfmCb; cfmCb = null; els.cfm.close();
+  if (fn) fn();
+});
+els.cfm.addEventListener("click", e => { if (e.target === els.cfm) els.cfm.close(); });
 
-function entityPath(key){
-  // Use discovered ESPHome REST path if present, else fallback
-  const e = byId[key];
-  if (e && e.domain && e.id) {
-    const slug = e.id.replace(e.domain + "-", "");
-    return `/${e.domain}/${encodeURIComponent(slug)}`;
-  }
-  const idx = key.indexOf("-");
-  return `/${key.slice(0,idx)}/${encodeURIComponent(key.slice(idx+1))}`;
+// Custom time picker dialog
+let editingSlot = 0;
+function clearEditing(){
+  if (editingSlot && slots[editingSlot]) slots[editingSlot].btn.classList.remove("editing");
+  editingSlot = 0;
 }
-
-async function post(url, msg){
-  try {
-    const r = await fetch(BASE + url, { method: "POST" });
-    if (!r.ok) throw new Error(r.status);
-    if (msg) toast(msg);
-  } catch (e) { toast("Request failed"); }
+function openTp(i){
+  clearEditing();
+  editingSlot = i;
+  const s = slots[i];
+  s.btn.classList.add("editing");
+  const [h, m] = s.val.split(":").map(Number);
+  $("tpTitle").textContent = `Slot ${i}`;
+  els.tpH.value = pad2(isNaN(h) ? 0 : h);
+  els.tpM.value = pad2(isNaN(m) ? 0 : m);
+  els.tDlg.showModal();
 }
-
-function press(key, msg){ post(entityPath(key) + "/press", msg); }
-function setNum(key, val){ post(entityPath(key) + `/set?value=${encodeURIComponent(val)}`, "Saved"); }
-function setSw(key, on){ post(entityPath(key) + (on ? "/turn_on" : "/turn_off"), on ? "On" : "Off"); }
-
-function setTime(i, hhmm){
-  if (!hhmm) return;
-  highlightNext();
+function stepTp(part, d){
+  const el = part === "h" ? els.tpH : els.tpM;
+  const max = part === "h" ? 24 : 60;
+  el.value = pad2(((parseInt(el.value, 10) || 0) + d + max) % max);
+}
+function saveTp(){
+  const i = editingSlot, s = slots[i];
+  const h = Math.max(0, Math.min(23, parseInt(els.tpH.value, 10) || 0));
+  const m = Math.max(0, Math.min(59, parseInt(els.tpM.value, 10) || 0));
+  const hhmm = `${pad2(h)}:${pad2(m)}`;
+  s.val = hhmm; s.tv.textContent = hhmm;
+  els.tDlg.close();
+  scheduleNext();
   const k = findSlotKey("time", i);
   if (k) post(entityPath(k) + `/set?value=${encodeURIComponent(hhmm + ":00")}`, `Slot ${i} saved`);
 }
+els.tDlg.addEventListener("close", clearEditing);
+els.tDlg.addEventListener("click", e => { if (e.target === els.tDlg) els.tDlg.close(); });
 
-function stepSlot(i, d){
-  const el = document.getElementById("p_" + i);
-  const v = Math.max(0, Math.min(6, (parseInt(el.textContent,10)||0) + d));
-  el.textContent = v;
-  const k = findSlotKey("number", i);
-  if (k) post(entityPath(k) + `/set?value=${v}`, v ? `Slot ${i}: ${v}` : `Slot ${i} off`);
-  updateSlotVis();
+// REST helpers with cached key resolution
+function toast(msg){
+  els.toast.textContent = msg;
+  els.toast.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => els.toast.classList.remove("show"), 1800);
 }
-
-function manLabel(v){ return `Feed ${v} portion${v === 1 ? "" : "s"}`; }
-
-function feedSelected(){
-  const v = parseInt(document.getElementById("manVal").textContent, 10) || 1;
-  if (v === 1) press("button-feed_1_portion", "Dispensing 1 portion…");
-  else press("button-feed_portions", `Dispensing ${v} portions…`);
-}
-
-function stepManual(d){
-  const el = document.getElementById("manVal");
-  const v = Math.max(1, Math.min(6, (parseInt(el.textContent,10)||1) + d));
-  el.textContent = v;
-  document.getElementById("manBtn").textContent = manLabel(v);
-  const k = findKey("number", ["portions","aantal porties","manual"]);
-  if (k) post(entityPath(k) + `/set?value=${v}`);
-}
-
-function highlightNext(){
-  const now = new Date();
-  const nowMin = now.getHours() * 60 + now.getMinutes();
-  let bestIdx = -1, bestDiff = Infinity;
-  for (let i = 1; i <= 12; i++) {
-    const p = parseInt(document.getElementById("p_" + i).textContent, 10) || 0;
-    const t = document.getElementById("t_" + i).dataset.val;
-    if (p <= 0 || !t) continue;
-    const [h, m] = t.split(":").map(Number);
-    let diff = (h * 60 + m) - nowMin;
-    if (diff < 0) diff += 1440; // wraps to tomorrow
-    if (diff < bestDiff) { bestDiff = diff; bestIdx = i; }
-  }
-  const chip = document.getElementById("nextChip");
-  if (bestIdx > 0) {
-    const bt = document.getElementById("t_" + bestIdx).dataset.val;
-    const bp = parseInt(document.getElementById("p_" + bestIdx).textContent, 10) || 0;
-    chip.textContent = `Next: ${bt} (${bp})`;
-  } else {
-    chip.textContent = "Next: —";
-  }
-  for (let i = 1; i <= 12; i++) {
-    const row = document.getElementById("slot_" + i);
-    const isNext = i === bestIdx;
-    row.classList.toggle("next", isNext);
-    const idxEl = row.querySelector(".idx");
-    idxEl.innerHTML = isNext ? `${i}<span class="next-tag">next</span>` : String(i);
-  }
-}
-
-function updateSlotVis(){
-  for (let i = 1; i <= 12; i++) {
-    const p = parseInt(document.getElementById("p_" + i).textContent, 10) || 0;
-    const row = document.getElementById("slot_" + i);
-    row.classList.toggle("off", p === 0);
-  }
-  highlightNext();
-}
-setInterval(highlightNext, 30000);
-
-function findKey(domain, names){
+function findKey(cacheId, domain, names){
+  if (keyCache[cacheId]) return keyCache[cacheId];
   let partial = null;
   for (const k in byId) {
     const e = byId[k];
     if (e.domain !== domain) continue;
-    const n = (e.name || "").toLowerCase();
-    if (names.some(x => n === x)) return k;
+    const n = e._n;
+    if (names.some(x => n === x)) return (keyCache[cacheId] = k);
     if (!partial && names.some(x => n.includes(x))) partial = k;
   }
-  return partial;
+  return partial ? (keyCache[cacheId] = partial) : null;
 }
-
 function findSlotKey(domain, i){
+  const ck = domain + "_" + i;
+  if (keyCache[ck]) return keyCache[ck];
+  const pre = i + " - ";
   for (const k in byId) {
     const e = byId[k];
-    if (e.domain !== domain) continue;
-    const n = (e.name || "").toLowerCase();
-    if (n.startsWith(i + " - ")) return k;
+    if (e.domain === domain && e._n.startsWith(pre)) return (keyCache[ck] = k);
   }
   return null;
 }
+function resolveKey(alias){
+  const spec = ACTION_MAP[alias];
+  return spec ? findKey(alias, spec[0], spec[1]) : alias;
+}
+function entityPath(key){
+  const e = byId[key];
+  const slug = e.id.slice(e.domain.length + 1);
+  return `/${e.domain}/${encodeURIComponent(slug)}`;
+}
+async function post(url, msg){
+  try {
+    const r = await fetch(BASE + url, { method: "POST" });
+    if (!r.ok) throw 0;
+    if (msg) toast(msg);
+  } catch { toast("Request failed"); }
+}
+function press(alias, msg){ const k = resolveKey(alias); if (k) post(entityPath(k) + "/press", msg); }
+function setNum(alias, val){ const k = resolveKey(alias); if (k) post(entityPath(k) + `/set?value=${encodeURIComponent(val)}`, "Saved"); }
+function setSw(alias, on){ const k = resolveKey(alias); if (k) post(entityPath(k) + (on ? "/turn_on" : "/turn_off"), on ? "On" : "Off"); }
 
+function stepSlot(i, d){
+  const s = slots[i];
+  const v = Math.max(0, Math.min(6, s.p + d));
+  if (v === s.p) return;
+  s.p = v; s.pv.textContent = v;
+  s.row.classList.toggle("off", v === 0);
+  scheduleNext();
+  const k = findSlotKey("number", i);
+  if (k) post(entityPath(k) + `/set?value=${v}`, v ? `Slot ${i}: ${v}` : `Slot ${i} off`);
+}
+
+const manLabel = v => `Feed ${v} portion${v === 1 ? '' : 's'}`;
+function feedSelected(){
+  const v = parseInt(els.manVal.textContent, 10) || 1;
+  if (v === 1) press("feed1", "Dispensing 1 portion…");
+  else press("feedN", `Dispensing ${v} portions…`);
+}
+function stepManual(d){
+  const v = Math.max(1, Math.min(6, (parseInt(els.manVal.textContent, 10) || 1) + d));
+  els.manVal.textContent = v;
+  els.manBtn.textContent = manLabel(v);
+  const k = resolveKey("man");
+  if (k) post(entityPath(k) + `/set?value=${v}`);
+}
+
+// Batched UI updates (avoids redundant redraws during SSE burst)
+let nextRaf = 0, progRaf = 0, lastNextIdx = -1, lastNextTxt = "";
+function scheduleNext(){ if (!nextRaf) nextRaf = requestAnimationFrame(highlightNext); }
+function scheduleProg(){ if (!progRaf) progRaf = requestAnimationFrame(updateProg); }
+
+function highlightNext(){
+  nextRaf = 0;
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  let bestIdx = -1, bestDiff = Infinity;
+  for (let i = 1; i <= 12; i++) {
+    const s = slots[i];
+    if (s.p <= 0 || !s.val) continue;
+    const [h, m] = s.val.split(":").map(Number);
+    let diff = h * 60 + m - nowMin;
+    if (diff < 0) diff += 1440;
+    if (diff < bestDiff) { bestDiff = diff; bestIdx = i; }
+  }
+  const chipTxt = bestIdx > 0 ? `Next: ${slots[bestIdx].val} (${slots[bestIdx].p})` : "Next: —";
+  if (chipTxt !== lastNextTxt) { els.next.textContent = chipTxt; lastNextTxt = chipTxt; }
+  if (bestIdx !== lastNextIdx) {
+    if (lastNextIdx > 0) {
+      const old = slots[lastNextIdx];
+      old.row.classList.remove("next");
+      old.idx.textContent = String(lastNextIdx);
+    }
+    if (bestIdx > 0) {
+      const cur = slots[bestIdx];
+      cur.row.classList.add("next");
+      cur.idx.innerHTML = `${bestIdx}<span class="next-tag">next</span>`;
+    }
+    lastNextIdx = bestIdx;
+  }
+}
+setInterval(scheduleNext, 30000);
+
+function updateProg(){
+  progRaf = 0;
+  const total = st.fedP || 0, extra = st.extraP || 0, p = st.planP || 0;
+  const sched = Math.max(0, total - extra);
+  els.fed.textContent = sched;
+  els.plan.textContent = p;
+  els.grams.textContent = `${(st.fedG || 0).toFixed(1)} / ${(st.planG || 0).toFixed(1)} g`;
+  els.exChip.textContent = `+${extra} extra`;
+  els.exChip.classList.toggle("hidden", extra <= 0);
+  const denom = Math.max(p, total, 1);
+  els.pFill.style.width = Math.min(100, sched * 100 / denom).toFixed(2) + "%";
+  els.pEx.style.width = Math.min(100, extra * 100 / denom).toFixed(2) + "%";
+  els.pFill.classList.toggle("only", sched > 0 && extra === 0);
+  els.pEx.classList.toggle("only", extra > 0 && sched === 0);
+  els.pEx.classList.toggle("end", extra > 0 && sched > 0);
+  if (els.ticks.childElementCount !== denom) {
+    els.ticks.innerHTML = denom > 1 && denom <= 40 ? "<s></s>".repeat(denom) : "";
+  }
+}
+
+function updatePowerChip(){
+  const p = (st.powerStr || "").toLowerCase();
+  if (/mains|netstroom|adapter/.test(p)) {
+    els.pChip.className = "chip ok";
+    els.pIco.innerHTML = ICO.plug;
+    els.power.textContent = "Mains";
+  } else if (/batt|noodstroom/.test(p)) {
+    const pct = typeof st.batPct === "number" && !isNaN(st.batPct) ? Math.round(st.batPct) : null;
+    els.pChip.className = "chip " + (pct !== null && pct < 30 ? "err" : "warn");
+    els.pIco.innerHTML = ICO.bat;
+    els.power.textContent = pct !== null ? `${pct}%` : "Battery";
+  } else {
+    els.pChip.className = "chip";
+    els.pIco.innerHTML = "";
+    els.power.textContent = st.powerStr || "—";
+  }
+}
+
+function setInp(id, val){
+  const el = $(id);
+  if (el && document.activeElement !== el && !isNaN(val)) el.value = val;
+}
 function parseNum(s){
   const m = String(s || "").match(/[\d.]+/);
   return m ? parseFloat(m[0]) : 0;
 }
 
-const ICO_CHECK = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
-const ICO_WARN = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>';
-const ICO_PLUG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>';
-const ICO_BAT = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="10" x="2" y="7" rx="2"/><line x1="22" x2="22" y1="11" y2="13"/></svg>';
-
-function updatePowerChip(){
-  const chip = document.getElementById("powerChip");
-  const ico = document.getElementById("powerIco");
-  const txt = document.getElementById("power");
-  const p = (st.powerStr || "").toLowerCase();
-  if (/mains|netstroom|adapter/.test(p)) {
-    chip.className = "chip ok";
-    ico.innerHTML = ICO_PLUG;
-    txt.textContent = "Mains";
-  } else if (/batt|noodstroom/.test(p)) {
-    const pct = (typeof st.batPct === "number" && !isNaN(st.batPct)) ? Math.round(st.batPct) : null;
-    chip.className = "chip " + (pct !== null && pct < 30 ? "err" : "warn");
-    ico.innerHTML = ICO_BAT;
-    txt.textContent = pct !== null ? `${pct}%` : "Battery";
-  } else {
-    chip.className = "chip";
-    ico.innerHTML = "";
-    txt.textContent = st.powerStr || "—";
-  }
-}
-
 function render(e){
-  const name = (e.name || "").toLowerCase();
-  const val = e.state ?? "";
+  const n = e._n, val = e.state ?? "";
   const num = typeof e.value === "number" ? e.value : parseNum(val);
 
   if (e.domain === "text_sensor") {
-    if (name === "status") {
-      document.getElementById("statusTxt").textContent = val;
-      const p = document.getElementById("statusPill");
+    if (n === "status") {
+      els.sTxt.textContent = val;
       const isFault = /fault|storing/i.test(val);
       const isUnjam = !isFault && /deblokkeren|unjamming/i.test(val);
-      p.className = "pill " + (isFault ? "err" : (isUnjam || /dispens|doser/i.test(val)) ? "warn" : "ok");
-      const bd = document.getElementById("busyDlg");
-      if (isUnjam && !bd.open) bd.showModal();
-      else if (!isUnjam && bd.open) bd.close();
-    } else if (name === "hopper" || name === "voorraad") {
+      els.pill.className = "pill " + (isFault ? "err" : (isUnjam || /dispens|doser/i.test(val)) ? "warn" : "ok");
+      if (isUnjam && !els.busy.open) els.busy.showModal();
+      else if (!isUnjam && els.busy.open) els.busy.close();
+    } else if (n === "hopper" || n === "voorraad") {
       const ok = !/empty|leeg|warning|let op|refill|bijvul/i.test(val);
-      const chip = document.getElementById("hopperChip");
-      chip.className = "chip " + (ok ? "ok" : "warn");
-      document.getElementById("hopperIco").innerHTML = ok ? ICO_CHECK : ICO_WARN;
-      document.getElementById("hopper").textContent = ok ? "Hopper OK" : "Low / refill!";
-    } else if (name === "power" || name === "stroom") {
+      els.hChip.className = "chip " + (ok ? "ok" : "warn");
+      els.hIco.innerHTML = ok ? ICO.ok : ICO.warn;
+      els.hopper.textContent = ok ? "Hopper OK" : "Low / refill!";
+    } else if (n === "power" || n === "stroom") {
       st.powerStr = val; updatePowerChip();
-    } else if (name === "last feed" || name === "laatste voeding") {
-      document.getElementById("lastFeed").textContent = val;
-    } else if (name.includes("fed (portions)") || name.includes("gevoerd (porties)")) {
-      st.fedP = parseNum(val); updateProg();
-    } else if (name.includes("planned (portions)") || name.includes("gepland (porties)")) {
-      st.planP = parseNum(val); updateProg();
-    } else if (name.includes("fed (grams)") || name.includes("gevoerd (gram)")) {
-      st.fedG = parseNum(val); updateProg();
-    } else if (name.includes("planned (grams)") || name.includes("gepland (gram)")) {
-      st.planG = parseNum(val); updateProg();
-    } else if (name.includes("extra")) {
-      st.extraP = parseNum(val); updateProg();
+    } else if (n === "last feed" || n === "laatste voeding") {
+      els.last.textContent = val;
+    } else if (n.includes("fed (portions)") || n.includes("gevoerd (porties)")) {
+      st.fedP = parseNum(val); scheduleProg();
+    } else if (n.includes("planned (portions)") || n.includes("gepland (porties)")) {
+      st.planP = parseNum(val); scheduleProg();
+    } else if (n.includes("fed (grams)") || n.includes("gevoerd (gram)")) {
+      st.fedG = parseNum(val); scheduleProg();
+    } else if (n.includes("planned (grams)") || n.includes("gepland (gram)")) {
+      st.planG = parseNum(val); scheduleProg();
+    } else if (n.includes("extra")) {
+      st.extraP = parseNum(val); scheduleProg();
     }
-  } else if (e.domain === "sensor") {
-    if (name === "battery" || name === "batterij") {
-      st.batPct = e.value; updatePowerChip();
-    }
+  } else if (e.domain === "sensor" && (n === "battery" || n === "batterij")) {
+    st.batPct = e.value; updatePowerChip();
   } else if (e.domain === "time") {
-    const m = name.match(/^(\d+)\s*-\s*(time|tijd)/);
+    const m = n.match(/^(\d+)\s*-\s*(time|tijd)/);
     if (m) {
-      const i = parseInt(m[1], 10);
-      const btn = document.getElementById("t_" + i);
-      if (btn && editingSlot !== i) {
+      const i = +m[1], s = slots[i];
+      if (s && editingSlot !== i) {
         const hhmm = String(val).slice(0, 5);
-        btn.dataset.val = hhmm;
-        btn.querySelector(".tv").textContent = hhmm;
+        if (s.val !== hhmm) { s.val = hhmm; s.tv.textContent = hhmm; scheduleNext(); }
       }
-      highlightNext();
     }
   } else if (e.domain === "number") {
-    const m = name.match(/^(\d+)\s*-\s*(portions|porties)/);
+    const m = n.match(/^(\d+)\s*-\s*(portions|porties)/);
     if (m) {
-      const i = parseInt(m[1], 10);
-      document.getElementById("p_" + i).textContent = Math.round(num);
-      updateSlotVis();
-    } else if (name === "portions" || name === "aantal porties") {
+      const i = +m[1], s = slots[i], v = Math.round(num);
+      if (s && s.p !== v) {
+        s.p = v; s.pv.textContent = v;
+        s.row.classList.toggle("off", v === 0);
+        scheduleNext();
+      }
+    } else if (n === "portions" || n === "aantal porties") {
       const v = Math.round(num) || 1;
-      document.getElementById("manVal").textContent = v;
-      document.getElementById("manBtn").textContent = manLabel(v);
-    } else if (name.includes("gram")) setInp("s_gpp", e.value);
-    else if (name.includes("max")) setInp("s_max", Math.round(e.value));
-    else if (name.includes("unjam")) setInp("s_unj", Math.round(e.value));
-    else if (name.includes("offline interval")) setInp("s_oi", Math.round(e.value));
-    else if (name.includes("offline portions") || name.includes("offline porties")) setInp("s_op", Math.round(e.value));
-  } else if (e.domain === "switch") {
-    if (name.includes("offline")) {
-      document.getElementById("s_off").checked = !!e.value;
-    }
+      els.manVal.textContent = v;
+      els.manBtn.textContent = manLabel(v);
+    } else if (n.includes("gram")) setInp("s_gpp", e.value);
+    else if (n.includes("max")) setInp("s_max", Math.round(e.value));
+    else if (n.includes("unjam")) setInp("s_unj", Math.round(e.value));
+    else if (n.includes("offline interval")) setInp("s_oi", Math.round(e.value));
+    else if (n.includes("offline portions") || n.includes("offline porties")) setInp("s_op", Math.round(e.value));
+  } else if (e.domain === "switch" && n.includes("offline")) {
+    $("s_off").checked = !!e.value;
   }
 }
-
-function setInp(id, val){
-  const el = document.getElementById(id);
-  if (el && document.activeElement !== el && !isNaN(val)) el.value = val;
-}
-
-function updateProg(){
-  const total = st.fedP || 0, extra = st.extraP || 0, p = st.planP || 0;
-  const sched = Math.max(0, total - extra);
-  document.getElementById("fedLbl").textContent = sched;
-  document.getElementById("planLbl").textContent = p;
-  document.getElementById("gramLbl").textContent = `${(st.fedG||0).toFixed(1)} / ${(st.planG||0).toFixed(1)} g`;
-  const chip = document.getElementById("extraChip");
-  chip.textContent = `+${extra} extra`;
-  chip.classList.toggle("hidden", extra <= 0);
-  const denom = Math.max(p, total, 1);
-  const fEl = document.getElementById("progFill");
-  const eEl = document.getElementById("progEx");
-  fEl.style.width = Math.min(100, (sched * 100 / denom)).toFixed(2) + "%";
-  eEl.style.width = Math.min(100, (extra * 100 / denom)).toFixed(2) + "%";
-  fEl.classList.toggle("only", sched > 0 && extra === 0);
-  fEl.classList.toggle("end", false);
-  eEl.classList.toggle("only", extra > 0 && sched === 0);
-  eEl.classList.toggle("end", extra > 0 && sched > 0);
-  const ticks = document.getElementById("progTicks");
-  if (ticks.childElementCount !== denom) {
-    ticks.innerHTML = denom > 1 && denom <= 40 ? "<s></s>".repeat(denom) : "";
-  }
-}
-
-// Rewire action buttons dynamically to exact ESPHome entity IDs
-const origPress = press;
-press = function(key, msg){
-  const map = {
-    "button-feed_1_portion": () => findKey("button", ["feed 1", "geef 1"]),
-    "button-feed_portions": () => findKey("button", ["feed portions", "geef porties"]),
-    "button-sort_schedule": () => findKey("button", ["sort schedule", "sorteer"]),
-    "button-unjam_motor": () => findKey("button", ["unjam"]),
-    "button-reset_counter": () => findKey("button", ["reset"]),
-  };
-  const resolved = map[key] ? map[key]() : key;
-  if (resolved) origPress(resolved, msg);
-};
-const origSetNum = setNum;
-setNum = function(key, val){
-  const map = {
-    "number-grams__portion": () => findKey("number", ["gram"]),
-    "number-max__day": () => findKey("number", ["max"]),
-    "number-unjam_ms": () => findKey("number", ["unjam"]),
-    "number-offline_interval_h": () => findKey("number", ["offline interval"]),
-    "number-offline_portions": () => findKey("number", ["offline portions", "offline porties"]),
-  };
-  const resolved = map[key] ? map[key]() : key;
-  if (resolved) origSetNum(resolved, val);
-};
-const origSetSw = setSw;
-setSw = function(key, on){
-  const map = {
-    "switch-offline_fallback": () => findKey("switch", ["offline"]),
-    "switch-restart": () => findKey("switch", ["restart", "herstart"]),
-  };
-  const resolved = map[key] ? map[key]() : key;
-  if (resolved) origSetSw(resolved, on);
-};
 
 // Connect to ESPHome SSE stream
-const connEl = document.getElementById("conn");
 const es = new EventSource(BASE + "/events");
-es.onopen = () => { connEl.textContent = "Live · Connected"; };
-es.onerror = () => { connEl.textContent = "Reconnecting…"; };
+es.onopen = () => { els.conn.textContent = "Live · Connected"; };
+es.onerror = () => { els.conn.textContent = "Reconnecting…"; };
 es.addEventListener("state", ev => {
   try {
     const e = JSON.parse(ev.data);
     if (!e || !e.id) return;
-    if (!e.domain) {
-      const idx = e.id.indexOf("-");
-      if (idx > 0) e.domain = e.id.slice(0, idx);
-    }
+    if (!e.domain) e.domain = e.id.slice(0, e.id.indexOf("-"));
+    e._n = (e.name || "").toLowerCase();
+    if (!byId[e.id]) for (const k in keyCache) delete keyCache[k];
     byId[e.id] = e;
     render(e);
   } catch {}
 });
 es.addEventListener("ping", () => {});
-if (BASE) document.getElementById("nativeLink").href = BASE + "/";
+if (BASE) $("nativeLink").href = BASE + "/";
 </script>
 </body>
 </html>
