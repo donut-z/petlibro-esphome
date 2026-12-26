@@ -6,6 +6,7 @@
 <title>Petlibro Air Feeder</title>
 <style>
 :root{
+  color-scheme:light;
   --bg:#f4f5f7;--card:#ffffff;--text:#14171a;--muted:#65707d;--border:#e5e7eb;
   --accent:#2563eb;--accent-soft:#eff6ff;--ok:#16a34a;--ok-soft:#dcfce7;
   --warn:#d97706;--warn-soft:#fef3c7;--err:#dc2626;--err-soft:#fee2e2;
@@ -14,8 +15,9 @@
 }
 @media(prefers-color-scheme:dark){
   :root{
+    color-scheme:dark;
     --bg:#0f1115;--card:#181b21;--text:#f1f3f5;--muted:#9aa4b2;--border:#272b33;
-    --accent:#3b82f6;--accent-soft:#1e293b;--ok:#22c55e;--ok-soft:#14281d;
+    --accent:#3b82f6;--accent-soft:#17253d;--ok:#22c55e;--ok-soft:#14281d;
     --warn:#f59e0b;--warn-soft:#2b2110;--err:#ef4444;--err-soft:#2d1517;
     --shadow:none;
   }
@@ -28,7 +30,8 @@ body{margin:0;padding:16px 14px 40px;background:var(--bg);color:var(--text);
 .hdr h1{margin:0;font-size:20px;font-weight:700;letter-spacing:-.02em}
 .sub{font-size:12px;color:var(--muted);margin-top:2px}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:99px;
-  font-size:12px;font-weight:600;background:var(--card);border:1px solid var(--border)}
+  font-size:12px;font-weight:600;background:var(--card);border:1px solid var(--border);
+  white-space:nowrap;flex-shrink:0}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
 .pill.ok{background:var(--ok-soft);color:var(--ok);border-color:transparent}.pill.ok .dot{background:var(--ok)}
 .pill.warn{background:var(--warn-soft);color:var(--warn);border-color:transparent}.pill.warn .dot{background:var(--warn)}
@@ -45,9 +48,17 @@ body{margin:0;padding:16px 14px 40px;background:var(--bg);color:var(--text);
 .prog-wrap{margin:12px 0 6px}
 .prog-top{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px}
 .prog-top b{font-weight:700}
-.bar{height:10px;background:var(--bg);border-radius:99px;overflow:hidden}
-.bar>i{display:block;height:100%;width:0%;background:var(--accent);border-radius:99px;transition:width .35s}
-.bar.full>i{background:var(--warn)}
+.bar{position:relative;display:flex;height:10px;background:var(--bg);border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;width:0%;flex-shrink:0;background:var(--accent);transition:width .35s}
+.bar>i.ex{background:var(--warn)}
+.bar>i.end{border-radius:0 99px 99px 0}
+.bar>i.only{border-radius:99px}
+.ticks{position:absolute;inset:0;display:flex;pointer-events:none}
+.ticks>s{flex:1;border-right:1.5px solid var(--card)}
+.ticks>s:last-child{border-right:0}
+.extra-chip{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;
+  font-size:11px;font-weight:700;background:var(--warn-soft);color:var(--warn);
+  vertical-align:middle;font-variant-numeric:tabular-nums}
 .actions{display:grid;grid-template-columns:1.2fr 1fr;gap:8px;margin-top:12px}
 button{appearance:none;border:0;border-radius:10px;padding:11px 12px;font:inherit;
   font-weight:600;cursor:pointer;transition:transform .08s,opacity .15s}
@@ -61,17 +72,71 @@ button:active{transform:scale(.97)}
 .stepper button{width:34px;height:34px;padding:0;background:var(--card);color:var(--text);
   border-radius:7px;font-size:17px;border:1px solid var(--border)}
 .stepper span{flex:1;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
-.feed-multi{display:grid;grid-template-columns:120px 1fr;gap:8px;margin-top:8px}
-.slot{display:grid;grid-template-columns:28px 1fr 112px;align-items:center;gap:8px;
-  padding:7px 0;border-top:1px solid var(--border)}
-.slot:first-child{border-top:0;padding-top:2px}
+.feed-multi{display:grid;grid-template-columns:116px 1fr 44px;gap:8px;margin-top:12px}
+.icon-btn{width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;
+  background:var(--bg);color:var(--muted);border:1px solid var(--border);border-radius:10px}
+@media(hover:hover){.icon-btn:hover{color:var(--text)}}
+.meta-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:99px;
+  font-size:12px;font-weight:600;background:var(--bg);color:var(--muted);
+  font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip.ok{background:var(--ok-soft);color:var(--ok)}
+.chip.warn{background:var(--warn-soft);color:var(--warn)}
+.chip.err{background:var(--err-soft);color:var(--err)}
+.chip svg{flex-shrink:0}
+.prog-sec{margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+.times-row{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  margin-top:8px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.times-row .nxt{color:var(--accent);font-weight:600}
+.slot{display:grid;grid-template-columns:30px 1fr 112px;align-items:center;gap:8px;
+  padding:7px 8px;margin:0 -8px;border-top:1px solid var(--border);border-radius:10px}
+.slot:first-child{border-top:0}
 .slot.off{opacity:.48}
+.slot.next{background:var(--accent-soft);border-top-color:transparent;box-shadow:inset 3px 0 0 var(--accent)}
+.slot.next+.slot{border-top-color:transparent}
+.slot.next .idx{color:var(--accent)}
+.next-tag{display:block;font-size:8px;font-weight:800;letter-spacing:.04em;color:var(--accent);
+  line-height:1;margin-top:2px;text-transform:uppercase}
 .idx{font-size:12px;font-weight:700;color:var(--muted);text-align:center}
-input[type=time],input[type=number]{
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.time-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px;
+  font:inherit;font-weight:600;color:var(--text);background:var(--bg);
+  border:1px solid var(--border);border-radius:8px;padding:7px 10px;
+  font-variant-numeric:tabular-nums;cursor:pointer;text-align:left}
+.time-btn svg{color:var(--muted);flex-shrink:0}
+.time-btn.editing{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+input[type=number]{
   width:100%;font:inherit;font-weight:600;color:var(--text);background:var(--bg);
   border:1px solid var(--border);border-radius:8px;padding:7px 9px;
   font-variant-numeric:tabular-nums}
-input[type=time]{min-width:0}
+input[type=number]:focus,input[type=number]:focus-visible{outline:none;box-shadow:none}
+dialog.tp{background:var(--card);color:var(--text);border:1px solid var(--border);
+  border-radius:16px;padding:18px;width:min(300px,90vw);box-shadow:0 20px 50px rgba(0,0,0,.35)}
+dialog.tp::backdrop{background:rgba(0,0,0,.5)}
+dialog.tp h3{margin:0 0 14px;font-size:15px;font-weight:700;text-align:center}
+.tp-grid{display:flex;align-items:center;justify-content:center;gap:10px}
+.tp-col{display:flex;flex-direction:column;align-items:center;gap:6px}
+.tp-col button{width:68px;height:38px;background:var(--bg);color:var(--text);
+  border:1px solid var(--border);border-radius:10px;font-size:16px}
+.tp-col input{width:68px;text-align:center;font-size:26px;padding:8px 4px;border-radius:10px}
+.tp-sep{font-size:26px;font-weight:700;color:var(--muted);padding-bottom:2px}
+.tp-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+dialog.busy{background:var(--card);color:var(--text);border:1px solid var(--border);
+  border-radius:16px;padding:24px 22px;width:min(260px,84vw);text-align:center;
+  box-shadow:0 20px 50px rgba(0,0,0,.35)}
+dialog.busy::backdrop{background:rgba(0,0,0,.55)}
+.spin{width:38px;height:38px;margin:0 auto 14px;border-radius:50%;
+  border:3.5px solid var(--border);border-top-color:var(--accent);
+  animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+dialog.busy h3{margin:0 0 4px;font-size:15px;font-weight:700}
+dialog.busy p{margin:0;font-size:12px;color:var(--muted)}
+dialog.cfm{background:var(--card);color:var(--text);border:1px solid var(--border);
+  border-radius:16px;padding:20px;width:min(310px,90vw);text-align:center;
+  box-shadow:0 20px 50px rgba(0,0,0,.35)}
+dialog.cfm::backdrop{background:rgba(0,0,0,.55)}
+dialog.cfm h3{margin:0 0 8px;font-size:16px;font-weight:700}
+dialog.cfm p{margin:0;font-size:13px;color:var(--muted);line-height:1.45}
 .srow{display:flex;align-items:center;justify-content:space-between;gap:12px;
   padding:9px 0;border-top:1px solid var(--border)}
 .srow:first-child{border-top:0;padding-top:2px}
@@ -110,21 +175,9 @@ details[open] summary{margin-bottom:10px}
 
   <!-- STATUS & MANUAL -->
   <div class="card">
-    <div class="chdr"><h2>Today</h2><span class="sub" id="lastFeed">—</span></div>
-    <div class="prog-wrap">
-      <div class="prog-top">
-        <span>Fed: <b id="fedLbl">0</b> / <b id="planLbl">0</b></span>
-        <span class="sub" id="gramLbl">0.0 / 0.0 g</span>
-      </div>
-      <div class="bar" id="progBar"><i id="progFill"></i></div>
-    </div>
-    <div class="grid2" style="margin-top:12px">
-      <div class="stat"><div class="k">Hopper</div><div class="v" id="hopper">—</div></div>
-      <div class="stat"><div class="k">Power</div><div class="v" id="power">—</div></div>
-    </div>
-    <div class="actions">
-      <button class="btn-p" onclick="press('button-feed_1_portion','Dispensing 1 portion…')">+ Feed 1 portion</button>
-      <button class="btn-s" onclick="press('button-unjam_motor','Unjamming…')">Unjam motor</button>
+    <div class="meta-row">
+      <span class="chip" id="hopperChip"><span id="hopperIco"></span><span id="hopper">—</span></span>
+      <span class="chip" id="powerChip"><span id="powerIco"></span><span id="power">—</span></span>
     </div>
     <div class="feed-multi">
       <div class="stepper">
@@ -132,7 +185,21 @@ details[open] summary{margin-bottom:10px}
         <span id="manVal">1</span>
         <button onclick="stepManual(1)">+</button>
       </div>
-      <button class="btn-s" id="manBtn" onclick="press('button-feed_portions','Dispensing…')">Feed 1</button>
+      <button class="btn-p" id="manBtn" onclick="feedSelected()">Feed 1 portion</button>
+      <button class="icon-btn" title="Unjam motor" aria-label="Unjam motor" onclick="askConfirm('Unjam motor?','The motor reverses briefly and completes one cycle.','Unjam',()=>press('button-unjam_motor','Unjamming…'))">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+      </button>
+    </div>
+    <div class="prog-sec">
+      <div class="prog-top">
+        <span>Fed: <b id="fedLbl">0</b> / <b id="planLbl">0</b><span class="extra-chip hidden" id="extraChip">+0 extra</span></span>
+        <span class="sub" id="gramLbl">0.0 / 0.0 g</span>
+      </div>
+      <div class="bar" id="progBar"><i id="progFill"></i><i class="ex" id="progEx"></i><div class="ticks" id="progTicks"></div></div>
+      <div class="times-row">
+        <span>Last: <span id="lastFeed">—</span></span>
+        <span class="nxt" id="nextChip">Next: —</span>
+      </div>
     </div>
   </div>
 
@@ -140,10 +207,7 @@ details[open] summary{margin-bottom:10px}
   <div class="card">
     <div class="chdr">
       <h2>Schedule</h2>
-      <div style="display:flex;gap:6px">
-        <button class="btn-s btn-sm" id="toggleEmpty" onclick="toggleEmpty()">Show empty</button>
-        <button class="btn-s btn-sm" onclick="press('button-sort_schedule','Sorted!')">Sort</button>
-      </div>
+      <button class="btn-s btn-sm" onclick="press('button-sort_schedule','Sorted!')">Sort</button>
     </div>
     <div id="slots"></div>
   </div>
@@ -159,8 +223,8 @@ details[open] summary{margin-bottom:10px}
       <div class="srow"><label>Offline interval (h)</label><input class="in" type="number" step="1" min="1" max="12" id="s_oi" onchange="setNum('number-offline_interval_h',this.value)"></div>
       <div class="srow"><label>Offline portions (0=auto)</label><input class="in" type="number" step="1" min="0" max="6" id="s_op" onchange="setNum('number-offline_portions',this.value)"></div>
       <div class="grid2" style="margin-top:12px">
-        <button class="btn-s" onclick="press('button-reset_counter','Counter reset')">Reset counter</button>
-        <button class="btn-d" onclick="if(confirm('Restart feeder?'))setSw('switch-restart',true)">Restart</button>
+        <button class="btn-s" onclick="askConfirm('Reset daily counter?','Both scheduled and extra portion counts for today will be set to 0.','Reset',()=>press('button-reset_counter','Counter reset'),true)">Reset counter</button>
+        <button class="btn-d" onclick="askConfirm('Restart feeder?','The ESP32 will reboot and reconnect in a few seconds.','Restart',()=>setSw('switch-restart',true),true)">Restart</button>
       </div>
     </details>
   </div>
@@ -170,13 +234,102 @@ details[open] summary{margin-bottom:10px}
   </div>
 </div>
 <div class="toast" id="toast"></div>
+<dialog class="busy" id="busyDlg">
+  <div class="spin"></div>
+  <h3>Unjamming motor…</h3>
+  <p>Reversing briefly, please wait</p>
+</dialog>
+<dialog class="cfm" id="cfmDlg">
+  <h3 id="cfmTitle">Confirm</h3>
+  <p id="cfmMsg"></p>
+  <div class="tp-actions">
+    <button type="button" class="btn-s" onclick="cfmDlg.close()">Cancel</button>
+    <button type="button" class="btn-p" id="cfmOk">OK</button>
+  </div>
+</dialog>
+<dialog class="tp" id="tDlg">
+  <h3 id="tpTitle">Edit time</h3>
+  <div class="tp-grid">
+    <div class="tp-col">
+      <button type="button" onclick="stepTp('h',1)">▲</button>
+      <input type="number" id="tpH" min="0" max="23" inputmode="numeric">
+      <button type="button" onclick="stepTp('h',-1)">▼</button>
+    </div>
+    <div class="tp-sep">:</div>
+    <div class="tp-col">
+      <button type="button" onclick="stepTp('m',5)">▲</button>
+      <input type="number" id="tpM" min="0" max="59" inputmode="numeric">
+      <button type="button" onclick="stepTp('m',-5)">▼</button>
+    </div>
+  </div>
+  <div class="tp-actions">
+    <button type="button" class="btn-s" onclick="closeTp()">Cancel</button>
+    <button type="button" class="btn-p" onclick="saveTp()">Save</button>
+  </div>
+</dialog>
 
 <script>
 // Optional: set base URL if hosting this file on a separate server (e.g. "http://192.168.1.50")
 const BASE = "";
-let showEmpty = false;
 const st = {};
 const byId = {};
+const ICO_CLOCK = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+
+const cfmDlg = document.getElementById("cfmDlg");
+let cfmCb = null;
+function askConfirm(title, msg, okText, cb, danger){
+  document.getElementById("cfmTitle").textContent = title;
+  document.getElementById("cfmMsg").textContent = msg;
+  const ok = document.getElementById("cfmOk");
+  ok.textContent = okText;
+  ok.className = danger ? "btn-d" : "btn-p";
+  cfmCb = cb;
+  cfmDlg.showModal();
+}
+document.getElementById("cfmOk").addEventListener("click", () => {
+  const fn = cfmCb; cfmCb = null; cfmDlg.close();
+  if (fn) fn();
+});
+cfmDlg.addEventListener("click", e => { if (e.target === cfmDlg) cfmDlg.close(); });
+
+let editingSlot = 0;
+const tDlg = document.getElementById("tDlg");
+const pad2 = n => String(n).padStart(2, "0");
+
+function clearAllEditing(){
+  document.querySelectorAll(".time-btn.editing").forEach(el => el.classList.remove("editing"));
+  editingSlot = 0;
+}
+function openTp(i){
+  clearAllEditing();
+  editingSlot = i;
+  const btn = document.getElementById("t_" + i);
+  btn.classList.add("editing");
+  const [h, m] = (btn.dataset.val || "00:00").split(":").map(Number);
+  document.getElementById("tpTitle").textContent = `Slot ${i}`;
+  document.getElementById("tpH").value = pad2(isNaN(h) ? 0 : h);
+  document.getElementById("tpM").value = pad2(isNaN(m) ? 0 : m);
+  tDlg.showModal();
+}
+function stepTp(part, d){
+  const el = document.getElementById(part === "h" ? "tpH" : "tpM");
+  const max = part === "h" ? 24 : 60;
+  el.value = pad2(((parseInt(el.value, 10) || 0) + d + max) % max);
+}
+function closeTp(){ tDlg.close(); }
+function saveTp(){
+  const i = editingSlot;
+  const h = Math.max(0, Math.min(23, parseInt(document.getElementById("tpH").value, 10) || 0));
+  const m = Math.max(0, Math.min(59, parseInt(document.getElementById("tpM").value, 10) || 0));
+  const hhmm = `${pad2(h)}:${pad2(m)}`;
+  const btn = document.getElementById("t_" + i);
+  if (btn) { btn.dataset.val = hhmm; btn.querySelector(".tv").textContent = hhmm; }
+  tDlg.close();
+  setTime(i, hhmm);
+}
+// Guarantees outline disappears on Save, Cancel, Escape, and backdrop tap
+tDlg.addEventListener("close", clearAllEditing);
+tDlg.addEventListener("click", e => { if (e.target === tDlg) tDlg.close(); });
 
 // Build 12 compact schedule rows
 const slotsEl = document.getElementById("slots");
@@ -186,7 +339,7 @@ for (let i = 1; i <= 12; i++) {
   row.id = "slot_" + i;
   row.innerHTML =
     `<div class="idx">${i}</div>` +
-    `<input type="time" id="t_${i}" value="00:00" onchange="setTime(${i},this.value)">` +
+    `<button type="button" class="time-btn" id="t_${i}" data-val="00:00" onclick="openTp(${i})"><span class="tv">00:00</span>${ICO_CLOCK}</button>` +
     `<div class="stepper">` +
       `<button onclick="stepSlot(${i},-1)">−</button>` +
       `<span id="p_${i}">0</span>` +
@@ -227,6 +380,7 @@ function setSw(key, on){ post(entityPath(key) + (on ? "/turn_on" : "/turn_off"),
 
 function setTime(i, hhmm){
   if (!hhmm) return;
+  highlightNext();
   const k = findSlotKey("time", i);
   if (k) post(entityPath(k) + `/set?value=${encodeURIComponent(hhmm + ":00")}`, `Slot ${i} saved`);
 }
@@ -240,32 +394,62 @@ function stepSlot(i, d){
   updateSlotVis();
 }
 
+function manLabel(v){ return `Feed ${v} portion${v === 1 ? "" : "s"}`; }
+
+function feedSelected(){
+  const v = parseInt(document.getElementById("manVal").textContent, 10) || 1;
+  if (v === 1) press("button-feed_1_portion", "Dispensing 1 portion…");
+  else press("button-feed_portions", `Dispensing ${v} portions…`);
+}
+
 function stepManual(d){
   const el = document.getElementById("manVal");
   const v = Math.max(1, Math.min(6, (parseInt(el.textContent,10)||1) + d));
   el.textContent = v;
-  document.getElementById("manBtn").textContent = `Feed ${v}`;
+  document.getElementById("manBtn").textContent = manLabel(v);
   const k = findKey("number", ["portions","aantal porties","manual"]);
   if (k) post(entityPath(k) + `/set?value=${v}`);
 }
 
-function toggleEmpty(){
-  showEmpty = !showEmpty;
-  document.getElementById("toggleEmpty").textContent = showEmpty ? "Hide empty" : "Show empty";
-  updateSlotVis();
+function highlightNext(){
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  let bestIdx = -1, bestDiff = Infinity;
+  for (let i = 1; i <= 12; i++) {
+    const p = parseInt(document.getElementById("p_" + i).textContent, 10) || 0;
+    const t = document.getElementById("t_" + i).dataset.val;
+    if (p <= 0 || !t) continue;
+    const [h, m] = t.split(":").map(Number);
+    let diff = (h * 60 + m) - nowMin;
+    if (diff < 0) diff += 1440; // wraps to tomorrow
+    if (diff < bestDiff) { bestDiff = diff; bestIdx = i; }
+  }
+  const chip = document.getElementById("nextChip");
+  if (bestIdx > 0) {
+    const bt = document.getElementById("t_" + bestIdx).dataset.val;
+    const bp = parseInt(document.getElementById("p_" + bestIdx).textContent, 10) || 0;
+    chip.textContent = `Next: ${bt} (${bp})`;
+  } else {
+    chip.textContent = "Next: —";
+  }
+  for (let i = 1; i <= 12; i++) {
+    const row = document.getElementById("slot_" + i);
+    const isNext = i === bestIdx;
+    row.classList.toggle("next", isNext);
+    const idxEl = row.querySelector(".idx");
+    idxEl.innerHTML = isNext ? `${i}<span class="next-tag">next</span>` : String(i);
+  }
 }
 
 function updateSlotVis(){
-  let shown = 0;
   for (let i = 1; i <= 12; i++) {
     const p = parseInt(document.getElementById("p_" + i).textContent, 10) || 0;
     const row = document.getElementById("slot_" + i);
     row.classList.toggle("off", p === 0);
-    const hide = !showEmpty && p === 0;
-    row.classList.toggle("hidden", hide);
-    if (!hide) shown++;
   }
+  highlightNext();
 }
+setInterval(highlightNext, 30000);
 
 function findKey(domain, names){
   let partial = null;
@@ -294,6 +478,32 @@ function parseNum(s){
   return m ? parseFloat(m[0]) : 0;
 }
 
+const ICO_CHECK = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+const ICO_WARN = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>';
+const ICO_PLUG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>';
+const ICO_BAT = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="10" x="2" y="7" rx="2"/><line x1="22" x2="22" y1="11" y2="13"/></svg>';
+
+function updatePowerChip(){
+  const chip = document.getElementById("powerChip");
+  const ico = document.getElementById("powerIco");
+  const txt = document.getElementById("power");
+  const p = (st.powerStr || "").toLowerCase();
+  if (/mains|netstroom|adapter/.test(p)) {
+    chip.className = "chip ok";
+    ico.innerHTML = ICO_PLUG;
+    txt.textContent = "Mains";
+  } else if (/batt|noodstroom/.test(p)) {
+    const pct = (typeof st.batPct === "number" && !isNaN(st.batPct)) ? Math.round(st.batPct) : null;
+    chip.className = "chip " + (pct !== null && pct < 30 ? "err" : "warn");
+    ico.innerHTML = ICO_BAT;
+    txt.textContent = pct !== null ? `${pct}%` : "Battery";
+  } else {
+    chip.className = "chip";
+    ico.innerHTML = "";
+    txt.textContent = st.powerStr || "—";
+  }
+}
+
 function render(e){
   const name = (e.name || "").toLowerCase();
   const val = e.state ?? "";
@@ -303,11 +513,20 @@ function render(e){
     if (name === "status") {
       document.getElementById("statusTxt").textContent = val;
       const p = document.getElementById("statusPill");
-      p.className = "pill " + (/fault|storing/i.test(val) ? "err" : /dispens|doser/i.test(val) ? "warn" : "ok");
+      const isFault = /fault|storing/i.test(val);
+      const isUnjam = !isFault && /deblokkeren|unjamming/i.test(val);
+      p.className = "pill " + (isFault ? "err" : (isUnjam || /dispens|doser/i.test(val)) ? "warn" : "ok");
+      const bd = document.getElementById("busyDlg");
+      if (isUnjam && !bd.open) bd.showModal();
+      else if (!isUnjam && bd.open) bd.close();
     } else if (name === "hopper" || name === "voorraad") {
-      document.getElementById("hopper").textContent = val;
+      const ok = !/empty|leeg|warning|let op|refill|bijvul/i.test(val);
+      const chip = document.getElementById("hopperChip");
+      chip.className = "chip " + (ok ? "ok" : "warn");
+      document.getElementById("hopperIco").innerHTML = ok ? ICO_CHECK : ICO_WARN;
+      document.getElementById("hopper").textContent = ok ? "Hopper OK" : "Low / refill!";
     } else if (name === "power" || name === "stroom") {
-      document.getElementById("power").textContent = val;
+      st.powerStr = val; updatePowerChip();
     } else if (name === "last feed" || name === "laatste voeding") {
       document.getElementById("lastFeed").textContent = val;
     } else if (name.includes("fed (portions)") || name.includes("gevoerd (porties)")) {
@@ -318,20 +537,24 @@ function render(e){
       st.fedG = parseNum(val); updateProg();
     } else if (name.includes("planned (grams)") || name.includes("gepland (gram)")) {
       st.planG = parseNum(val); updateProg();
+    } else if (name.includes("extra")) {
+      st.extraP = parseNum(val); updateProg();
     }
   } else if (e.domain === "sensor") {
     if (name === "battery" || name === "batterij") {
-      if (!isNaN(e.value)) {
-        const cur = document.getElementById("power").textContent;
-        if (!cur.includes("%")) document.getElementById("power").textContent = `${cur} · ${Math.round(e.value)}%`;
-      }
+      st.batPct = e.value; updatePowerChip();
     }
   } else if (e.domain === "time") {
     const m = name.match(/^(\d+)\s*-\s*(time|tijd)/);
     if (m) {
       const i = parseInt(m[1], 10);
-      const inp = document.getElementById("t_" + i);
-      if (inp && document.activeElement !== inp) inp.value = String(val).slice(0, 5);
+      const btn = document.getElementById("t_" + i);
+      if (btn && editingSlot !== i) {
+        const hhmm = String(val).slice(0, 5);
+        btn.dataset.val = hhmm;
+        btn.querySelector(".tv").textContent = hhmm;
+      }
+      highlightNext();
     }
   } else if (e.domain === "number") {
     const m = name.match(/^(\d+)\s*-\s*(portions|porties)/);
@@ -342,7 +565,7 @@ function render(e){
     } else if (name === "portions" || name === "aantal porties") {
       const v = Math.round(num) || 1;
       document.getElementById("manVal").textContent = v;
-      document.getElementById("manBtn").textContent = `Feed ${v}`;
+      document.getElementById("manBtn").textContent = manLabel(v);
     } else if (name.includes("gram")) setInp("s_gpp", e.value);
     else if (name.includes("max")) setInp("s_max", Math.round(e.value));
     else if (name.includes("unjam")) setInp("s_unj", Math.round(e.value));
@@ -361,13 +584,27 @@ function setInp(id, val){
 }
 
 function updateProg(){
-  const f = st.fedP || 0, p = st.planP || 0;
-  document.getElementById("fedLbl").textContent = f;
+  const total = st.fedP || 0, extra = st.extraP || 0, p = st.planP || 0;
+  const sched = Math.max(0, total - extra);
+  document.getElementById("fedLbl").textContent = sched;
   document.getElementById("planLbl").textContent = p;
   document.getElementById("gramLbl").textContent = `${(st.fedG||0).toFixed(1)} / ${(st.planG||0).toFixed(1)} g`;
-  const pct = p > 0 ? Math.min(100, Math.round(f * 100 / p)) : 0;
-  document.getElementById("progFill").style.width = pct + "%";
-  document.getElementById("progBar").classList.toggle("full", p > 0 && f >= p);
+  const chip = document.getElementById("extraChip");
+  chip.textContent = `+${extra} extra`;
+  chip.classList.toggle("hidden", extra <= 0);
+  const denom = Math.max(p, total, 1);
+  const fEl = document.getElementById("progFill");
+  const eEl = document.getElementById("progEx");
+  fEl.style.width = Math.min(100, (sched * 100 / denom)).toFixed(2) + "%";
+  eEl.style.width = Math.min(100, (extra * 100 / denom)).toFixed(2) + "%";
+  fEl.classList.toggle("only", sched > 0 && extra === 0);
+  fEl.classList.toggle("end", false);
+  eEl.classList.toggle("only", extra > 0 && sched === 0);
+  eEl.classList.toggle("end", extra > 0 && sched > 0);
+  const ticks = document.getElementById("progTicks");
+  if (ticks.childElementCount !== denom) {
+    ticks.innerHTML = denom > 1 && denom <= 40 ? "<s></s>".repeat(denom) : "";
+  }
 }
 
 // Rewire action buttons dynamically to exact ESPHome entity IDs
