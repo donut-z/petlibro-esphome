@@ -33,16 +33,18 @@
 - **Grams Calibration & Accurate Tracking:**
   * Configurable calibration (`Grams per Portion`, default: 3.5 g).
   * Event-driven live tracking of portions and grams fed today as well as planned daily totals, formatted as clean text sensors (no noisy sparklines in the web UI).
+  * Tracks manual/extra portions separately (`daily_manual_portions_count` / `Extra (portions)`) alongside the daily total so `Max / day` still protects against overfeeding while the dashboard highlights extras separately.
   * Persists the timestamp and portion count of the last successful feeding across reboots (`Last Feeding`).
 
 - **Hopper Level & Power Monitoring:**
   * Optical food sensor tracking with debounce filters (`Hopper Status`).
   * Power source monitoring (`Mains (Adapter)` vs `Backup Power (Batteries)`) plus `GPIO4` ADC battery voltage and percentage estimation (reports unavailable when no batteries are installed).
 
-- **Streamlined ESPHome Web Server v3:**
-  * Organized into three cards: *Status & Manual Control*, *Feeding Schedule (Max 12 Moments)*, and *Settings & Emergency Fallback*.
-  * `on_boot` refreshes UI totals and sensor states immediately after startup.
-  * All raw hardware test pins are hidden (`internal: true`).
+- **Custom Mobile Dashboard (`/dashboard`) + Streamlined Web Server v3:**
+  * Ships with a lightweight, offline-ready mobile dashboard (`plaf108/dashboard.html`, ~9 KB gzipped, zero external dependencies) served on port 80 via `esphome-custom-web-server`. Change `path: /dashboard` to `path: /` to replace the stock UI entirely.
+  * Uses ESPHome's live RAM/SSE stream (`/events`) with zero extra flash wear.
+  * Features subtle hopper/power status chips (checkmark, plug, or battery %), unified manual feeding row with stepper + unjam icon, segmented daily progress bar distinguishing scheduled vs extra/manual portions, `Last` / `Next` timestamps, all 12 schedule slots on compact rows with `NEXT` highlighting, custom `<dialog>` time picker, unjam spinner modal, and custom confirmation popups (unjam, reset counter, restart).
+  * Stock ESPHome `web_server` v3 remains available at `/` as a fallback with shorter mobile-friendly labels, `log: false`, and all raw hardware test pins hidden (`internal: true`).
 
 - **Minimal Flash Wear (RAM-First Architecture):**
   * High-frequency operational states (in-progress flags, motor timings, sensor tracking, dedupe keys) reside strictly in RAM.
