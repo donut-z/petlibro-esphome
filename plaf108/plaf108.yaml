@@ -24,6 +24,10 @@ esp32:
 preferences:
   flash_write_interval: 5min
 
+# Avoids writing the boot-attempt counter to flash on every reboot (ESPHome 2026.7+)
+safe_mode:
+  storage: rtc
+
 logger:
   baud_rate: 0
   level: INFO
@@ -72,6 +76,7 @@ web_server:
   version: 3
   local: true
   log: false
+  ota: false
   # Optionally enable to protect the web interface with a username/password:
   # auth:
   #   username: !secret web_user
@@ -402,7 +407,7 @@ sensor:
     id: battery_sense_voltage
     name: "Battery (V)"
     pin: GPIO4
-    attenuation: 12db
+    attenuation: auto
     update_interval: 30s
     accuracy_decimals: 3
     entity_category: diagnostic
@@ -1290,9 +1295,9 @@ script:
             auto t = id(sntp_time).now();
             if (t.is_valid()) {
               t.strftime(buf, sizeof(buf), "%H:%M:%S");
-              id(last_fed_time_str) = std::string(buf) + " (" + std::to_string(actual) + " portions)";
+              id(last_fed_time_str) = std::string(buf) + " (" + std::to_string(actual) + (actual == 1 ? " portion)" : " portions)");
             } else {
-              snprintf(buf, sizeof(buf), "Offline feed (%d portions)", actual);
+              snprintf(buf, sizeof(buf), "Offline feed (%d %s)", actual, actual == 1 ? "portion" : "portions");
               id(last_fed_time_str) = std::string(buf);
             }
           }
