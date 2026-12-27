@@ -391,9 +391,10 @@ function findSlotKey(domain, i){
   const ck = domain + "_" + i;
   if (keyCache[ck]) return keyCache[ck];
   const pre = i + " - ";
+  const matchDom = domain === "time" ? d => d === "time" || d === "datetime" : d => d === domain;
   for (const k in byId) {
     const e = byId[k];
-    if (e.domain === domain && e._n.startsWith(pre)) return (keyCache[ck] = k);
+    if (matchDom(e.domain) && e._n.startsWith(pre)) return (keyCache[ck] = k);
   }
   return null;
 }
@@ -402,16 +403,14 @@ function resolveKey(alias){
   return spec ? findKey(alias, spec[0], spec[1]) : alias;
 }
 function entityPath(key){
-  const e = byId[key];
-  const slug = e.id.slice(e.domain.length + 1);
-  return `/${e.domain}/${encodeURIComponent(slug)}`;
+  return byId[key]._path;
 }
 async function post(url, msg){
   try {
     const r = await fetch(BASE + url, { method: "POST" });
-    if (!r.ok) throw 0;
+    if (!r.ok) throw r.status;
     if (msg) toast(msg);
-  } catch { toast("Request failed"); }
+  } catch (err) { toast(typeof err === "number" ? `Request failed (${err})` : "Request failed"); }
 }
 function press(alias, msg){ const k = resolveKey(alias); if (k) post(entityPath(k) + "/press", msg); }
 function setNum(alias, val){ const k = resolveKey(alias); if (k) post(entityPath(k) + `/set?value=${encodeURIComponent(val)}`, "Saved"); }
@@ -559,7 +558,7 @@ function render(e){
     }
   } else if (e.domain === "sensor" && (n === "battery" || n === "batterij")) {
     st.batPct = e.value; updatePowerChip();
-  } else if (e.domain === "time") {
+  } else if (e.domain === "time" || e.domain === "datetime") {
     const m = n.match(/^(\d+)\s*-\s*(time|tijd)/);
     if (m) {
       const i = +m[1], s = slots[i];
@@ -598,11 +597,19 @@ es.onerror = () => { els.conn.textContent = "Reconnecting…"; };
 es.addEventListener("state", ev => {
   try {
     const e = JSON.parse(ev.data);
-    if (!e || !e.id) return;
-    if (!e.domain) e.domain = e.id.slice(0, e.id.indexOf("-"));
-    e._n = (e.name || "").toLowerCase();
-    if (!byId[e.id]) for (const k in keyCache) delete keyCache[k];
-    byId[e.id] = e;
+    if (!e) return;
+    const rawId = e.name_id || e.id;
+    if (!rawId) return;
+    const slash = rawId.indexOf("/");
+    const splitAt = slash > 0 ? slash : rawId.indexOf("-");
+    if (splitAt <= 0) return;
+    const dom = rawId.slice(0, splitAt);
+    const rest = rawId.slice(splitAt + 1);
+    if (!e.domain) e.domain = dom;
+    e._path = "/" + dom + "/" + rest.split("/").map(encodeURIComponent).join("/");
+    e._n = (e.name || rest.split("/").pop()).toLowerCase();
+    if (!byId[rawId]) for (const k in keyCache) delete keyCache[k];
+    byId[rawId] = e;
     render(e);
   } catch {}
 });
