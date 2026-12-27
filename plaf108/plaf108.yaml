@@ -100,7 +100,6 @@ external_components:
 custom_web_server:
   - path: /dashboard    # Change to "/" to replace the stock ESPHome v3 UI
     html: dashboard.html
-    title: "Petlibro Air Feeder"
 
 # --- Persistent & RAM Global Variables ---
 globals:
